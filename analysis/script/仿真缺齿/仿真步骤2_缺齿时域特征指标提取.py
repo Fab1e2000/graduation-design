@@ -34,7 +34,7 @@ plt.rcParams["font.sans-serif"] = ["Hiragino Sans GB", "PingFang HK", "STHeiti",
 plt.rcParams["axes.unicode_minus"] = False
 plt.rcParams["figure.dpi"] = 150
 
-SIM_FILE = "sim_missing_30Hz_12800Hz.csv"
+SIM_FILE = "sim_missing_30Hz_12800Hz_v2.csv"
 CHANNELS = [
     ("RP1_A1", "RP1_X\n(输入径向)", "#1f77b4"),
     ("RP1_A2", "RP1_Y\n(输入切向)", "#d62728"),

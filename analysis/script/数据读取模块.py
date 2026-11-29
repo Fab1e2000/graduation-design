@@ -116,7 +116,7 @@ def load_health_case(case_name: str, remove_dc: bool = False) -> Tuple[np.ndarra
 
 
 def load_simulation_csv(
-    filename: str = "sim_healthy_30Hz_12800Hz.csv",
+    filename: str = "sim_healthy_30Hz_12800Hz_v2.csv",
     column: str = "RP2_A2",
     trim_start_s: float = 0.0,
 ) -> Tuple[np.ndarray, np.ndarray, float, dict]:

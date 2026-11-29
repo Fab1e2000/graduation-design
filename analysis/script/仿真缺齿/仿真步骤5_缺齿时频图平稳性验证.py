@@ -38,7 +38,7 @@ plt.rcParams["font.sans-serif"] = ["Hiragino Sans GB", "PingFang HK", "STHeiti",
 plt.rcParams["axes.unicode_minus"] = False
 plt.rcParams["figure.dpi"] = 150
 
-SIM_FILE = "sim_missing_30Hz_12800Hz.csv"
+SIM_FILE = "sim_missing_30Hz_12800Hz_v2.csv"
 FS_TARGET = 12800.0
 TRIM_START_S = 0.05
 FM1 = 870.0

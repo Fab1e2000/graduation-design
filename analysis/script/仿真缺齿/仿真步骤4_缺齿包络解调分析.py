@@ -36,7 +36,7 @@ plt.rcParams["font.sans-serif"] = ["Hiragino Sans GB", "PingFang HK", "STHeiti",
 plt.rcParams["axes.unicode_minus"] = False
 plt.rcParams["figure.dpi"] = 150
 
-SIM_FILE = "sim_missing_30Hz_12800Hz.csv"
+SIM_FILE = "sim_missing_30Hz_12800Hz_v2.csv"
 TRIM_START_S = 0.05
 FS_TARGET = 12800.0
 BAND_LOW = 1500.0            # 与健康基线严格一致：覆盖 2fm1 = 1740 Hz 及两侧主要边频
