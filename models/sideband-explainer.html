@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>边频带为什么等距</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6f6;color:#153740;font:16px/1.65 system-ui,sans-serif}main{max-width:940px;margin:auto;padding:clamp(14px,4vw,36px)}h1,h2,p{margin:0}h1{font-size:clamp(24px,4vw,34px)}h2{font-size:17px;margin:12px 0 2px}section{background:white;border-radius:14px;padding:clamp(12px,3vw,24px);margin:14px 0}nav,.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center}button,select{font:inherit;color:inherit;border:1px solid #a7babc;background:white;padding:6px 12px;border-radius:8px}button{cursor:pointer}button[aria-pressed=true]{background:#125e63;color:white}label{display:block}input{accent-color:#125e63;width:min(180px,45vw);vertical-align:middle}canvas{display:block;width:100%;height:144px}#spectrum{height:178px}.hint{color:#425d63}#equation{font-variant-numeric:tabular-nums;color:#095b60}output{white-space:nowrap}nav{margin-top:14px}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #dc862c}
+</style>
+<main><h1>为什么主峰左右各长出一个小峰？</h1>
+<p class="hint">先用较慢的振动看清每一圈，再切换到齿轮的频率。图中使用教学信号。</p>
+<nav aria-label="学习步骤"><button aria-pressed="true">1　匀幅振动</button><button aria-pressed="false">2　让幅值起伏</button><button aria-pressed="false">3　每圈短暂减弱</button></nav>
+<section><p id="instruction" aria-live="polite"></p>
+<div class="controls"><label>频率 <select id="example"><option>慢速示例</option><option>齿轮示例</option></select></label>
+<label id="depthLabel">起伏强度 <input type="range" id="depth" min="0" max="90" value="60"><output id="percent"></output></label>
+<label id="rateLabel">每秒起伏 <input type="range" id="rate" min="0.5" max="2" value="1" step=".25"><output id="hz"></output></label></div>
+<h2>时域 · 看振动幅值怎样变化</h2><canvas id="wave" aria-label="振动波形和上下包络"></canvas>
+<h2>频域 · 看同一个波形包含哪些频率</h2><canvas id="spectrum" aria-label="理论单边幅值谱"></canvas>
+<p id="equation"></p></section><p id="explain" aria-live="polite"></p></main>
+<script>
+const get=id=>document.getElementById(id);
+const steps=[...document.querySelectorAll('nav button')];
+let stage=0;
+function axes(canvas){
+ const w=canvas.clientWidth,h=canvas.clientHeight,dpr=window.devicePixelRatio||1;
+ canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
+ const ctx=canvas.getContext('2d');ctx.scale(dpr,dpr);ctx.font='13px system-ui';
+ function line(x,y,xx,yy,color,weight=1){
+  ctx.strokeStyle=color;ctx.lineWidth=weight;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(xx,yy);ctx.stroke();
+ }
+ function text(s,x,y,align='center',color='#415b60'){
+  ctx.fillStyle=color;ctx.textAlign=align;ctx.fillText(s,x,y);
+ }
+ return {ctx,w,h,line,text};
+}
+function render(){
+ const gear=get('example').selectedIndex===1, fc=gear?1740:12, fm=gear?870/95:Number(get('rate').value);
+ const d=stage?Number(get('depth').value)/100:0;
+ get('depthLabel').hidden=!stage;get('rateLabel').hidden=!stage||gear;
+ get('percent').textContent=Math.round(d*100)+'%';get('hz').textContent=fm+' 次';
+ steps.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===stage)));
+ get('instruction').textContent=[
+  '先看上图：每一圈都一样高。下图只需一根谱线，就能表示这段振动。',
+  '先把起伏强度拖到 0，再慢慢加大。两条橙线离主峰的距离变了吗？',
+  '现在每圈只短暂减弱一次。留意主峰两旁更小的第二对和第三对谱线。'
+ ][stage];
+ const coefficients=stage===2?[1-d*10/32,-d*15/32,-d*6/32,-d/32]:[1,-d];
+ const envelope=t=>stage===2?1-d*((1+Math.cos(2*Math.PI*fm*t))/2)**3:1-d*Math.cos(2*Math.PI*fm*t);
+ const duration=gear?.22:2;
+ const wave=axes(get('wave')), l=12,r=wave.w-12,mid=65,amplitude=28;
+ wave.line(l,mid,r,mid,'#ccd6d6');
+ function curve(fn,color,width){
+  wave.ctx.beginPath();
+  const n=Math.max(2*Math.ceil(r-l),Math.ceil(duration*fc*12));
+  for(let i=0;i<=n;i++){
+   const u=i/n,x=l+u*(r-l),y=mid-amplitude*fn(duration*u);
+   if(i===0)wave.ctx.moveTo(x,y);else wave.ctx.lineTo(x,y);
+  }
+  wave.ctx.strokeStyle=color;wave.ctx.lineWidth=width;wave.ctx.stroke();
+ }
+ curve(t=>envelope(t)*Math.cos(2*Math.PI*fc*t),'#216e76',1);
+ if(stage){curve(envelope,'#b75116',2);curve(t=>-envelope(t),'#b75116',2);}
+ wave.text('0 s',l,137,'left');wave.text(duration+' s',r,137,'right');
+ if(stage)wave.text('橙线：振动的外轮廓',wave.w/2,137);
+ const sp=axes(get('spectrum')),base=119,center=sp.w/2;
+ const span=gear?42:8,scale=(sp.w-40)/(2*span);
+ sp.line(12,base,sp.w-12,base,'#91a6a9');
+ function stick(offset,amp){
+  const x=center+offset*fm*scale,y=base-amp*94;
+  sp.line(x,base,x,y,offset?'#b75116':'#216e76',offset?3:4);
+  if(offset===0||Math.abs(offset)===1){
+   const align=offset<0?'right':offset>0?'left':'center';
+   sp.text((+(fc+offset*fm).toFixed(2))+'',x,offset?154:138,align);
+  }
+ }
+ stick(0,coefficients[0]);
+ for(let k=1;k<coefficients.length;k++)if(coefficients[k]){stick(-k,Math.abs(coefficients[k])/2);stick(k,Math.abs(coefficients[k])/2);}
+ sp.text('频率（Hz）',sp.w-8,175,'right');
+ const fmt=x=>String(+x.toFixed(2));
+ get('equation').textContent=stage&&d?'第一对边频：'+fmt(fc)+' − '+fmt(fm)+' ≈ '+fmt(fc-fm)+' Hz　｜　'+fmt(fc)+' + '+fmt(fm)+' ≈ '+fmt(fc+fm)+' Hz':'主峰：'+fc+' Hz';
+ get('explain').textContent=[
+  '下一步给这段振动加一个缓慢变化的“音量”。',
+  '为什么一左一右？把一个稍慢、一个稍快且等幅的振动相加：它们一会儿互相加强，一会儿互相抵消，合起来正好是幅值起伏的中心频率振动。加回原来的匀幅振动，就得到上图。起伏越深，两侧谱线越高；起伏越快，它们离主峰越远。',
+  '短促的缺口要靠几种不同快慢的起伏叠加才能画出来。它每圈重复，所以这些起伏分别是每圈 1 次、2 次、3 次……每一种都贡献一对边频。真实缺齿信号还会受相位变化和结构响应影响，两侧峰高可以不同。'
+ ][stage];
+}
+steps.forEach((b,i)=>b.onclick=()=>{stage=i;render()});
+for(const id of ['rate','depth','example'])get(id).addEventListener('input',render);
+window.addEventListener('resize',render);render();
+</script></html>
