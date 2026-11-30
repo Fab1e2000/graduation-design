@@ -46,6 +46,30 @@ STAGE_DESC: Dict[str, str] = {
 
 G_TO_MS2 = 9.80665
 
+# Abaqus v2 仿真统一分析区间约定：
+# - 剔除前 0.05 s Smooth Step 升速启动瞬态
+# - 剔除末尾 > 0.498 s 降采样/抗混叠滤波边界跳变伪影（t=0.500 s 处单点失真）
+SIM_TRIM_START_S: float = 0.05
+SIM_TRIM_END_S: float = 0.498
+SIM_FS_TARGET: float = 12800.0
+
+# 兼容 Windows 与 macOS 的科研绘图中文字体列表
+PLOT_FONT_SANS: List[str] = [
+    "Microsoft YaHei",
+    "SimHei",
+    "Hiragino Sans GB",
+    "PingFang HK",
+    "STHeiti",
+    "Arial Unicode MS",
+]
+
+
+def configure_plot_style(plt_module, dpi: int = 150) -> None:
+    """统一配置跨平台中文字体、负号显示与输出分辨率。"""
+    plt_module.rcParams["font.sans-serif"] = PLOT_FONT_SANS
+    plt_module.rcParams["axes.unicode_minus"] = False
+    plt_module.rcParams["figure.dpi"] = dpi
+
 
 def _read_float32_wav(wav_path: Path) -> np.ndarray:
     """读取 IEEE Float32 单声道 WAV 文件中的原始电压数组（单位：V）。"""
@@ -119,6 +143,7 @@ def load_simulation_csv(
     filename: str = "sim_healthy_30Hz_12800Hz_v2.csv",
     column: str = "RP2_A2",
     trim_start_s: float = 0.0,
+    trim_end_s: float | None = None,
 ) -> Tuple[np.ndarray, np.ndarray, float, dict]:
     """
     读取 Abaqus 导出的空格对齐仿真数据，并自动将 mm/s^2 转换为 m/s^2。
@@ -147,10 +172,13 @@ def load_simulation_csv(
     dt = np.diff(t)
     fs_est = float(1.0 / np.median(dt))
 
+    mask = np.ones_like(t, dtype=bool)
     if trim_start_s > 0:
-        mask = t >= trim_start_s
-        t = t[mask]
-        acc_ms2 = acc_ms2[mask]
+        mask &= t >= trim_start_s
+    if trim_end_s is not None:
+        mask &= t <= trim_end_s
+    t = t[mask]
+    acc_ms2 = acc_ms2[mask]
 
     meta = {
         "filename": filename,
@@ -162,3 +190,30 @@ def load_simulation_csv(
         "duration_s": float(t[-1] - t[0]),
     }
     return t, acc_ms2, fs_est, meta
+
+
+def load_simulation_steady_uniform(
+    filename: str = "sim_healthy_30Hz_12800Hz_v2.csv",
+    column: str = "RP2_A2",
+    trim_start_s: float = SIM_TRIM_START_S,
+    trim_end_s: float = SIM_TRIM_END_S,
+    fs_target: float = SIM_FS_TARGET,
+    remove_mean: bool = True,
+) -> Tuple[np.ndarray, np.ndarray]:
+    """
+    读取仿真数据，在首尾双截断区间 [trim_start_s, trim_end_s] 上线性插值重采样至严格等间隔 fs_target。
+    先加载排除 t=0.500 s 单点失真的全时段信号再插值，确保区间端点精确覆盖。
+    """
+    t_raw, acc_raw, _, _ = load_simulation_csv(
+        filename=filename,
+        column=column,
+        trim_start_s=0.0,
+        trim_end_s=0.4995,
+    )
+    n_pts = int(np.floor((trim_end_s - trim_start_s) * fs_target)) + 1
+    t_u = trim_start_s + np.arange(n_pts, dtype=np.float64) / fs_target
+    t_u = t_u[t_u <= min(trim_end_s + 1e-12, float(t_raw[-1]))]
+    x_u = np.interp(t_u, t_raw, acc_raw)
+    if remove_mean:
+        x_u = x_u - float(np.mean(x_u))
+    return t_u, x_u

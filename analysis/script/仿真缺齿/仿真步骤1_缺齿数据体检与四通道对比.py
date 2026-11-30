@@ -1,6 +1,6 @@
 """
-仿真步骤 1（缺齿故障）：Abaqus 缺齿仿真数据体检、四通道对比与预处理检查
-布局与配色完全仿照健康仿真图（仿真步骤1_数据体检与四通道对比.py），便于直接对照。
+仿真步骤 1（缺齿故障）：Abaqus 缺齿仿真数据体检、四通道对比与首尾双截断预处理检查
+布局、配色与坐标轴上限严格对齐健康仿真图（仿真步骤1_数据体检与四通道对比.py）。
 产出：
   1. analysis/result/data/仿真缺齿/仿真步骤1_缺齿四通道基础体检表.csv
   2. analysis/result/graphs/仿真缺齿/仿真步骤1_缺齿_图1_四通道全时段波形与启动段剔除.png
@@ -9,11 +9,8 @@
 
 from __future__ import annotations
 
-import os
 import sys
 from pathlib import Path
-
-os.environ.setdefault("MPLCONFIGDIR", "/tmp/mpl_cache")
 
 import matplotlib
 matplotlib.use("Agg")
@@ -26,12 +23,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from 数据读取模块 import (
     SIM_MISSING_DATA_DIR as RESULT_DATA_DIR,
     SIM_MISSING_GRAPH_DIR as RESULT_GRAPH_DIR,
+    SIM_TRIM_END_S,
+    SIM_TRIM_START_S,
+    configure_plot_style,
     load_simulation_csv,
 )
 
-plt.rcParams["font.sans-serif"] = ["Hiragino Sans GB", "PingFang HK", "STHeiti", "Arial Unicode MS"]
-plt.rcParams["axes.unicode_minus"] = False
-plt.rcParams["figure.dpi"] = 150
+configure_plot_style(plt, dpi=150)
 
 SIM_FILE = "sim_missing_30Hz_12800Hz_v2.csv"
 CHANNELS = [
@@ -41,7 +39,9 @@ CHANNELS = [
     ("RP2_A2", "中间轴 RP2 · Y向 (切向/啮合受力方向)", "#9467bd"),
 ]
 
-TRIM_START_S = 0.05  # 剔除前 0.05 s 升速启动瞬态
+IMPACT_CENTERS = [0.1432, 0.2521, 0.3613, 0.4708]
+UNIFIED_WAVE_YLIM = 1200.0
+UNIFIED_ZOOM_YLIM = 135.0
 
 
 def main() -> None:
@@ -50,19 +50,18 @@ def main() -> None:
 
     all_data = {}
     rows = []
-    ymax = 0.0
 
     for col, desc, color in CHANNELS:
-        t, acc, fs_est, meta = load_simulation_csv(filename=SIM_FILE, column=col, trim_start_s=0.0)
+        t, acc, _, meta = load_simulation_csv(filename=SIM_FILE, column=col, trim_start_s=0.0)
         all_data[col] = (t, acc, desc, color, meta)
-        ymax = max(ymax, float(np.max(np.abs(acc))))
 
-        steady = t >= TRIM_START_S
+        steady = (t >= SIM_TRIM_START_S) & (t <= SIM_TRIM_END_S)
         acc_st = acc[steady]
         rows.append({
             "通道": col,
             "物理位置与方向": desc,
             "总点数": len(t),
+            "稳态有效区间_s": f"{SIM_TRIM_START_S:.2f}~{SIM_TRIM_END_S:.3f}",
             "稳态点数": int(np.sum(steady)),
             "稳态均值_m_s2": round(float(np.mean(acc_st)), 2),
             "稳态RMS_m_s2": round(float(np.sqrt(np.mean(acc_st ** 2))), 2),
@@ -74,29 +73,43 @@ def main() -> None:
     csv_path = RESULT_DATA_DIR / "仿真步骤1_缺齿四通道基础体检表.csv"
     df.to_csv(csv_path, index=False, encoding="utf-8-sig")
 
-    ylim = float(np.ceil(ymax / 200.0) * 200.0)
-    yticks = np.linspace(-ylim, ylim, 5)
+    yticks = np.linspace(-UNIFIED_WAVE_YLIM, UNIFIED_WAVE_YLIM, 5)
 
-    # === 图 1：四通道 0~0.5 s 全时段波形（同横纵轴分度） ===
+    # === 图 1：四通道 0~0.5 s 全时段波形（健康与缺齿统一横纵轴分度） ===
     fig, axes = plt.subplots(4, 1, figsize=(12, 9.6), sharex=True, sharey=True)
     for ax, (col, desc, color) in zip(axes, CHANNELS):
         t, acc, _, _, _ = all_data[col]
-        st_rms = float(np.sqrt(np.mean(acc[t >= TRIM_START_S] ** 2)))
-        ax.plot(t, acc, color=color, linewidth=0.65)
-        ax.axvspan(0.0, TRIM_START_S, color="#ffcccc", alpha=0.45, label="前 0.05 s 启动瞬态（后续剔除）")
-        ax.axvline(TRIM_START_S, color="#d62728", linestyle="--", linewidth=0.9)
-        ax.set_ylim(-ylim, ylim)
+        steady = (t >= SIM_TRIM_START_S) & (t <= SIM_TRIM_END_S)
+        st_rms = float(np.sqrt(np.mean(acc[steady] ** 2)))
+        st_pk = float(np.max(np.abs(acc[steady])))
+        valid_plot = t <= 0.4995
+        ax.plot(t[valid_plot], acc[valid_plot], color=color, linewidth=0.65)
+        ax.axvspan(0.0, SIM_TRIM_START_S, color="#ffcccc", alpha=0.45, label="前 0.05 s 启动瞬态（剔除）")
+        ax.axvspan(SIM_TRIM_END_S, 0.50, color="#fde68a", alpha=0.65, label="末尾 2 ms 滤波边界保护（剔除）")
+        ax.axvline(SIM_TRIM_START_S, color="#d62728", linestyle="--", linewidth=0.9)
+        ax.axvline(SIM_TRIM_END_S, color="#d97706", linestyle="--", linewidth=0.9)
+        for idx_imp, tc in enumerate(IMPACT_CENTERS):
+            lbl_imp = "4 次缺齿冲击时刻 (ΔT ≈ 0.1092 s)" if idx_imp == 0 else None
+            ax.axvline(tc, color="#b45309", linestyle=":", linewidth=0.95, alpha=0.75, label=lbl_imp)
+        ax.set_ylim(-UNIFIED_WAVE_YLIM, UNIFIED_WAVE_YLIM)
         ax.set_yticks(yticks)
         ax.set_ylabel(r"加速度 ($\mathrm{m/s^2}$)", fontsize=9)
-        ax.set_title(rf"{col} — {desc}    [稳态 RMS = {st_rms:.1f} $\mathrm{{m/s^2}}$]", fontsize=10.2, fontweight="bold")
+        ax.set_title(
+            rf"{col} — {desc}    [稳态 RMS = {st_rms:.1f}, 峰值 = {st_pk:.1f} $\mathrm{{m/s^2}}$]",
+            fontsize=10.0,
+            fontweight="bold",
+        )
         ax.grid(True, alpha=0.25)
         if col == "RP1_A1":
-            ax.legend(loc="upper right", fontsize=9)
+            ax.legend(loc="upper right", ncol=3, fontsize=8.2)
 
-    axes[-1].set_xlim(0.0, float(t[-1]))
-    axes[-1].set_xticks(np.arange(0.0, float(t[-1]) + 0.001, 0.05))
-    axes[-1].set_xlabel("仿真时间 (s)（四通道统一横纵轴分度值）", fontsize=9.5)
-    fig.suptitle("缺齿仿真（SS1.5-95 单齿全缺）四通道全时段波形对照（30 Hz，Abaqus 导出）", fontsize=13, fontweight="bold", y=0.995)
+    axes[-1].set_xlim(0.0, 0.50)
+    axes[-1].set_xticks(np.arange(0.0, 0.501, 0.05))
+    axes[-1].set_xlabel(
+        f"仿真时间 (s)（有效稳态段 {SIM_TRIM_START_S:.2f}~{SIM_TRIM_END_S:.3f} s；健康与缺齿统一纵轴 ±{UNIFIED_WAVE_YLIM:.0f} m/s²）",
+        fontsize=9.5,
+    )
+    fig.suptitle("缺齿仿真（SS1.5-95 单齿全缺）四通道全时段波形对照（30 Hz，Abaqus v2 首尾双截断体检）", fontsize=13, fontweight="bold", y=0.995)
     fig.tight_layout()
     g1 = RESULT_GRAPH_DIR / "仿真步骤1_缺齿_图1_四通道全时段波形与启动段剔除.png"
     fig.savefig(g1, bbox_inches="tight")
@@ -119,7 +132,7 @@ def main() -> None:
     )
     axes[0].set_xlabel("仿真时间 (s)", fontsize=9)
     axes[0].set_ylabel("相邻采样步长 (μs)", fontsize=9)
-    axes[0].set_xlim(0.0, float(t0[-1]))
+    axes[0].set_xlim(0.0, 0.50)
     axes[0].legend(loc="upper right", fontsize=9)
     axes[0].grid(True, alpha=0.3)
 
@@ -132,13 +145,14 @@ def main() -> None:
     for k in range(1, 9):
         axes[1].axvline(k * tm1_ms, color="#888888", linestyle=":", linewidth=0.9, alpha=0.7)
     axes[1].set_title(
-        rf"预处理检查 2：缺齿稳态局部 10 ms 放大（竖虚线间距 = 1 个啮合周期 $T_{{m1}} = 1/870\ \mathrm{{s}} \approx 1.15\ \mathrm{{ms}}$）",
+        rf"预处理检查 2：缺齿相邻两次冲击之间的平稳啮合段 10 ms 放大（$T_{{m1}} \approx 1.15\ \mathrm{{ms}}$，冲击已完全衰减）",
         fontsize=10.5,
         fontweight="bold",
     )
-    axes[1].set_xlabel("相对时间 (ms)（窗口 0.20 ~ 0.21 s）", fontsize=9)
+    axes[1].set_xlabel("相对时间 (ms)（非冲击常规啮合窗口 0.20 ~ 0.21 s，第 1 与第 2 次冲击之间）", fontsize=9)
     axes[1].set_ylabel(r"加速度 ($\mathrm{m/s^2}$)", fontsize=9)
     axes[1].set_xlim(0.0, 10.0)
+    axes[1].set_ylim(-UNIFIED_ZOOM_YLIM, UNIFIED_ZOOM_YLIM)
     axes[1].legend(loc="upper right", fontsize=9)
     axes[1].grid(True, alpha=0.25)
 

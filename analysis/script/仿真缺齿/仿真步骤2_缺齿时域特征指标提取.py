@@ -1,6 +1,5 @@
 """
-仿真步骤 2（缺齿故障）：缺齿仿真时域特征指标提取（有量纲 + 无量纲）
-布局与配色完全仿照健康仿真图（仿真步骤2_时域特征指标提取.py），便于直接对照。
+仿真步骤 2（缺齿故障）：缺齿仿真时域特征指标提取（有量纲 + 无量纲，与健康严格统一坐标轴标尺）
 产出：
   1. analysis/result/data/仿真缺齿/仿真步骤2_缺齿时域特征表.csv
   2. analysis/result/graphs/仿真缺齿/仿真步骤2_缺齿_图1_四通道有量纲与无量纲指标对比.png
@@ -9,11 +8,8 @@
 
 from __future__ import annotations
 
-import os
 import sys
 from pathlib import Path
-
-os.environ.setdefault("MPLCONFIGDIR", "/tmp/mpl_cache")
 
 import matplotlib
 matplotlib.use("Agg")
@@ -27,12 +23,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from 数据读取模块 import (
     SIM_MISSING_DATA_DIR as RESULT_DATA_DIR,
     SIM_MISSING_GRAPH_DIR as RESULT_GRAPH_DIR,
-    load_simulation_csv,
+    SIM_TRIM_END_S,
+    SIM_TRIM_START_S,
+    configure_plot_style,
+    load_simulation_steady_uniform,
 )
 
-plt.rcParams["font.sans-serif"] = ["Hiragino Sans GB", "PingFang HK", "STHeiti", "Arial Unicode MS"]
-plt.rcParams["axes.unicode_minus"] = False
-plt.rcParams["figure.dpi"] = 150
+configure_plot_style(plt, dpi=150)
 
 SIM_FILE = "sim_missing_30Hz_12800Hz_v2.csv"
 CHANNELS = [
@@ -42,26 +39,17 @@ CHANNELS = [
     ("RP2_A2", "RP2_Y\n(中间切向)", "#9467bd"),
 ]
 
-TRIM_START_S = 0.05
-FS_TARGET = 12800.0
-
-
-def load_steady_uniform(col: str) -> tuple[np.ndarray, np.ndarray]:
-    """剔除前 0.05 s 启动瞬态，重采样到严格等间隔 12800 Hz，并去均值。"""
-    t, acc, _, _ = load_simulation_csv(filename=SIM_FILE, column=col, trim_start_s=TRIM_START_S)
-    t_u = np.arange(t[0], t[-1], 1.0 / FS_TARGET)
-    a_u = np.interp(t_u, t, acc)
-    a_u = a_u - np.mean(a_u)
-    return t_u, a_u
+UNIFIED_DIM_YLIM = 1650.0
+UNIFIED_NODIM_YLIM = 7.5
 
 
 def extract_time_features(x: np.ndarray) -> dict:
-    """提取 6 个经典机械振动时域指标。"""
+    """提取 6 个经典机械振动时域统计指标。"""
     rms = float(np.sqrt(np.mean(x ** 2)))
     peak = float(np.max(np.abs(x)))
     p2p = float(np.max(x) - np.min(x))
     mean_abs = float(np.mean(np.abs(x)))
-    kurt = float(kurtosis(x, fisher=False))  # 正态分布基准 = 3.0
+    kurt = float(kurtosis(x, fisher=False))
     crest = peak / rms if rms > 0 else 0.0
     impulse = peak / mean_abs if mean_abs > 0 else 0.0
     return {
@@ -80,8 +68,8 @@ def main() -> None:
 
     signals = {}
     rows = []
-    for col, short_label, color in CHANNELS:
-        _, x = load_steady_uniform(col)
+    for col, short_label, _ in CHANNELS:
+        _, x = load_simulation_steady_uniform(filename=SIM_FILE, column=col)
         signals[col] = x
         feat = extract_time_features(x)
         rows.append({"通道": col, "标签": short_label.replace("\n", " "), **feat})
@@ -90,7 +78,7 @@ def main() -> None:
     csv_path = RESULT_DATA_DIR / "仿真步骤2_缺齿时域特征表.csv"
     df.to_csv(csv_path, index=False, encoding="utf-8-sig")
 
-    # === 图 1：左图（有量纲）+ 右图（无量纲）对比 ===
+    # === 图 1：左图（有量纲）+ 右图（无量纲），与健康严格统一纵轴 ===
     fig, axes = plt.subplots(1, 2, figsize=(13.5, 5.2))
     x_pos = np.arange(len(CHANNELS))
     width = 0.25
@@ -103,35 +91,39 @@ def main() -> None:
     ax.set_xticks(x_pos)
     ax.set_xticklabels(x_labels, fontsize=9.5)
     ax.set_ylabel(r"加速度 ($\mathrm{m/s^2}$)", fontsize=10)
-    ax.set_title("有量纲指标（反映振动“有多大”）", fontsize=11.5, fontweight="bold")
-    ax.legend(fontsize=9)
+    ax.set_title("有量纲指标（RMS 因冲击占空比小而平稳，RP2 峰值翻倍）", fontsize=11.2, fontweight="bold")
+    ax.legend(fontsize=9, loc="upper right")
     ax.grid(True, axis="y", alpha=0.3)
-    y_max_l = float(df["峰峰值_m_s2"].max())
     for bars in (b1, b2, b3):
         for bar in bars:
             h = bar.get_height()
-            ax.text(bar.get_x() + bar.get_width() / 2, h + y_max_l * 0.015, f"{h:.0f}", ha="center", va="bottom", fontsize=7.5)
-    ax.set_ylim(0, y_max_l * 1.15)
+            ax.text(bar.get_x() + bar.get_width() / 2, h + UNIFIED_DIM_YLIM * 0.015, f"{h:.0f}", ha="center", va="bottom", fontsize=7.8)
+    ax.set_ylim(0, UNIFIED_DIM_YLIM)
 
     ax = axes[1]
     b4 = ax.bar(x_pos - width, df["峭度"], width, label="峭度 Kurtosis", color="#9467bd")
     b5 = ax.bar(x_pos, df["峰值因子"], width, label="峰值因子 Crest", color="#d62728")
     b6 = ax.bar(x_pos + width, df["脉冲因子"], width, label="脉冲因子 Impulse", color="#17becf")
     ax.axhline(3.0, color="#9467bd", linestyle="--", linewidth=1.1, alpha=0.75, label="标准正态峭度基准 = 3.0")
+    ax.axhline(1.5, color="#64748b", linestyle=":", linewidth=1.0, alpha=0.75, label="纯正弦波峭度基准 = 1.5")
     ax.set_xticks(x_pos)
     ax.set_xticklabels(x_labels, fontsize=9.5)
     ax.set_ylabel("无量纲比值", fontsize=10)
-    ax.set_title("无量纲指标（反映波形“尖不尖”，对缺齿冲击敏感）", fontsize=11.5, fontweight="bold")
-    ax.legend(fontsize=8.5, loc="upper right")
+    ax.set_title("无量纲指标（中间轴 RP2 峰值因子与脉冲因子跃升 2.4~3.0 倍）", fontsize=11.2, fontweight="bold")
+    ax.legend(fontsize=8.3, loc="upper right")
     ax.grid(True, axis="y", alpha=0.3)
-    y_max_r = float(max(df["脉冲因子"].max(), df["峭度"].max()))
     for bars in (b4, b5, b6):
         for bar in bars:
             h = bar.get_height()
-            ax.text(bar.get_x() + bar.get_width() / 2, h + y_max_r * 0.02, f"{h:.2f}", ha="center", va="bottom", fontsize=8)
-    ax.set_ylim(0, y_max_r * 1.25)
+            ax.text(bar.get_x() + bar.get_width() / 2, h + UNIFIED_NODIM_YLIM * 0.018, f"{h:.2f}", ha="center", va="bottom", fontsize=8)
+    ax.set_ylim(0, UNIFIED_NODIM_YLIM)
 
-    fig.suptitle("缺齿仿真（30 Hz 稳态段 · SS1.5-95 单齿全缺）时域特征指标", fontsize=13, fontweight="bold", y=0.99)
+    fig.suptitle(
+        f"缺齿仿真（30 Hz 稳态段 {SIM_TRIM_START_S:.2f}~{SIM_TRIM_END_S:.3f} s · SS1.5-95 单齿全缺）时域特征指标",
+        fontsize=13,
+        fontweight="bold",
+        y=0.99,
+    )
     fig.tight_layout()
     g1 = RESULT_GRAPH_DIR / "仿真步骤2_缺齿_图1_四通道有量纲与无量纲指标对比.png"
     fig.savefig(g1, bbox_inches="tight")
@@ -140,7 +132,7 @@ def main() -> None:
     # === 图 2：标准化加速度分布直方图 vs 标准正态曲线 ===
     fig, axes = plt.subplots(1, 2, figsize=(12.5, 4.6), sharex=True, sharey=True)
     focus = [
-        ("RP2_A2", "主力监测通道：RP2_A2（中间轴 Y向·缺齿所在轴）", "#9467bd"),
+        ("RP2_A2", "主力监测通道：RP2_A2（中间轴 Y向·缺齿延伸至 ±4.0σ 重尾）", "#9467bd"),
         ("RP1_A2", "对照通道：RP1_A2（输入轴 Y向）", "#d62728"),
     ]
     z_grid = np.linspace(-6, 6, 480)
@@ -152,7 +144,7 @@ def main() -> None:
         k_val = float(kurtosis(x, fisher=False))
         ax.hist(z, bins=80, range=(-6, 6), density=True, color=color, alpha=0.55, edgecolor="white", linewidth=0.3, label=f"缺齿仿真分布 (峭度={k_val:.2f})")
         ax.plot(z_grid, normal_pdf, color="black", linestyle="--", linewidth=1.4, label="标准正态分布 (峭度=3.00)")
-        ax.set_title(title, fontsize=10.8, fontweight="bold")
+        ax.set_title(title, fontsize=10.5, fontweight="bold")
         ax.set_xlabel(r"标准化加速度 ($x / \sigma$，单位：倍标准差)", fontsize=9.5)
         ax.set_xlim(-6.0, 6.0)
         ax.set_ylim(0, 0.55)
@@ -160,7 +152,7 @@ def main() -> None:
         ax.grid(True, alpha=0.25)
     axes[0].set_ylabel("概率密度", fontsize=9.5)
 
-    fig.suptitle("缺齿仿真标准化加速度分布与正态钟形曲线对照（观察重尾与尖峰效应）", fontsize=12.5, fontweight="bold", y=0.99)
+    fig.suptitle("缺齿仿真标准化分布：常规啮合双峰外侧延伸出 ±4σ 冲击重尾，推高峭度与峰值因子", fontsize=12.0, fontweight="bold", y=0.99)
     fig.tight_layout()
     g2 = RESULT_GRAPH_DIR / "仿真步骤2_缺齿_图2_加速度概率分布与峭度直觉.png"
     fig.savefig(g2, bbox_inches="tight")
