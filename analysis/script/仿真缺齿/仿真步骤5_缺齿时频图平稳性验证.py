@@ -26,6 +26,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from 数据读取模块 import (
     SIM_FS_TARGET,
+    SIM_IMPACT_CENTERS,
     SIM_MISSING_DATA_DIR as RESULT_DATA_DIR,
     SIM_MISSING_GRAPH_DIR as RESULT_GRAPH_DIR,
     SIM_TRIM_END_S,
@@ -41,7 +42,8 @@ FM1 = 870.0
 NPERSEG = 256
 NOVERLAP = 240
 NFFT = 512
-IMPACT_CENTERS = [0.1432, 0.2521, 0.3613, 0.4708]
+IMPACT_CENTERS = SIM_IMPACT_CENTERS
+PAD_START_S = 0.030
 
 CHANNELS = [
     ("RP1_A1", "输入轴 RP1 · X向 (径向)"),
@@ -59,10 +61,11 @@ CHANNEL_DB_VMAX = {
 DB_SPAN = 48.0
 
 
-def load_full_uniform(col: str) -> tuple[np.ndarray, np.ndarray]:
-    """读取 0 ~ 0.498 s 信号，剔除 0.500 s 末端单点伪影。"""
-    t, acc, _, _ = load_simulation_csv(filename=SIM_FILE, column=col, trim_start_s=0.0, trim_end_s=SIM_TRIM_END_S)
-    t_u = np.arange(0.0, SIM_TRIM_END_S, 1.0 / SIM_FS_TARGET)
+def load_padded_uniform(col: str) -> tuple[np.ndarray, np.ndarray]:
+    """读取带前后垫片的 [0.030, 0.6495] s 信号做 STFT，随后裁切至纯稳态 [0.05, 0.648] s。"""
+    t, acc, _, _ = load_simulation_csv(filename=SIM_FILE, column=col, trim_start_s=0.0, trim_end_s=None)
+    t_end_pad = min(SIM_TRIM_END_S + 0.0015, float(t[-1]))
+    t_u = np.arange(PAD_START_S, t_end_pad, 1.0 / SIM_FS_TARGET)
     x = np.interp(t_u, t, acc)
     x = x - float(np.mean(x[t_u >= SIM_TRIM_START_S]))
     return t_u, x
@@ -78,7 +81,10 @@ def compute_stft_db(x: np.ndarray, fs: float):
         nfft=NFFT,
         boundary="zeros",
     )
-    amp = np.abs(Zxx) * 2.0
+    t_seg = PAD_START_S + t_seg
+    m_keep = (t_seg >= SIM_TRIM_START_S) & (t_seg <= SIM_TRIM_END_S)
+    t_seg = t_seg[m_keep]
+    amp = np.abs(Zxx[:, m_keep]) * 2.0
     amp_db = 20.0 * np.log10(np.maximum(amp, 1e-6))
     return f, t_seg, amp, amp_db
 
@@ -95,11 +101,11 @@ def main() -> None:
     rows = []
 
     for col, desc in CHANNELS:
-        _, x = load_full_uniform(col)
+        _, x = load_padded_uniform(col)
         f, t_seg, amp, amp_db = compute_stft_db(x, SIM_FS_TARGET)
         stft_res[col] = (f, t_seg, amp, amp_db, desc)
 
-        m_st = (t_seg >= 0.06) & (t_seg <= 0.48)
+        m_st = (t_seg >= 0.06) & (t_seg <= SIM_TRIM_END_S - 0.015)
         m_band_2fm1 = (f >= 2 * FM1 - 100.0) & (f <= 2 * FM1 + 100.0)
         m_band_inter = (f >= 2000.0) & (f <= 2500.0)
 
@@ -150,22 +156,21 @@ def main() -> None:
         cbar = fig.colorbar(pcm, ax=ax, pad=0.015)
         cbar.set_label("幅值 (dB)", fontsize=8.5)
 
-        ax.axvline(SIM_TRIM_START_S, color="#00e5ff", linestyle="--", linewidth=1.1, alpha=0.85)
         for tc in IMPACT_CENTERS:
             ax.axvline(tc, color="#fde047", linestyle="-.", linewidth=0.75, alpha=0.45)
         for k in range(1, 8):
             ax.axhline(k * FM1, color="white", linestyle=":", linewidth=0.7, alpha=0.5)
             if c == 1 and k <= 6:
-                ax.text(0.492, k * FM1 + 65, f"{k}fm1", color="white", fontsize=7.6, ha="right", alpha=0.85)
+                ax.text(SIM_TRIM_END_S - 0.006, k * FM1 + 65, f"{k}fm1", color="white", fontsize=7.6, ha="right", alpha=0.85)
 
         ax.set_title(f"{col} — {desc}（色标 {vmin:.1f} ~ {vmax:.1f} dB）", fontsize=10.2, fontweight="bold")
         if r == 1:
-            ax.set_xlabel("仿真时间 (s)（黄点划线标出 4 次缺齿宽频竖向冲击条，间距 ΔT ≈ 0.1092 s）", fontsize=9)
+            ax.set_xlabel(f"仿真时间 (s)（黄点划线标出 {len(IMPACT_CENTERS)} 次缺齿宽频竖向冲击条，间距 ΔT ≈ 0.1092 s）", fontsize=9)
         if c == 0:
             ax.set_ylabel("频率 (Hz)", fontsize=9.5)
-        ax.set_xlim(0.0, SIM_TRIM_END_S)
+        ax.set_xlim(SIM_TRIM_START_S, SIM_TRIM_END_S)
         ax.set_ylim(0.0, 6400.0)
-        ax.set_xticks(np.arange(0.0, 0.501, 0.05))
+        ax.set_xticks(np.arange(0.05, 0.651, 0.05))
         ax.set_yticks(np.arange(0.0, 6401.0, 800.0))
 
     fig.suptitle("缺齿仿真（SS1.5-95 单齿全缺）四通道 STFT 时频图（0 ~ 6400 Hz，窗长 20 ms，与健康严格统一色标）", fontsize=12.2, fontweight="bold", y=0.995)
@@ -194,7 +199,6 @@ def main() -> None:
     pcm = ax0.pcolormesh(t_seg, f[m_4k5], amp_db[m_4k5], shading="gouraud", cmap="inferno", vmin=vmin, vmax=vmax)
     cbar = fig.colorbar(pcm, cax=cax)
     cbar.set_label("幅值 (dB)", fontsize=9)
-    ax0.axvline(SIM_TRIM_START_S, color="#00e5ff", linestyle="--", linewidth=1.2)
     ax0.axhspan(2000.0, 2500.0, color="#38bdf8", alpha=0.14)
     ax0.text(0.06, 2230, "步骤4优选冲击监测带 (2000~2500 Hz)", color="#bae6fd", fontsize=8.3, va="center")
     for idx_i, tc in enumerate(IMPACT_CENTERS):
@@ -202,21 +206,19 @@ def main() -> None:
         ax0.text(tc + 0.004, 4220, f"冲击#{idx_i+1}", color="#fef08a", fontsize=8.0, fontweight="bold")
     for k in range(1, 6):
         ax0.axhline(k * FM1, color="white", linestyle=":", linewidth=0.85, alpha=0.6)
-        ax0.text(0.490, k * FM1 + 55, rf"${k}f_{{m1}}={int(k*FM1)}\ \mathrm{{Hz}}$", color="white", fontsize=8.3, ha="right")
+        ax0.text(SIM_TRIM_END_S - 0.008, k * FM1 + 55, rf"${k}f_{{m1}}={int(k*FM1)}\ \mathrm{{Hz}}$", color="white", fontsize=8.3, ha="right")
     ax0.set_ylabel("频率 (Hz)", fontsize=9.5)
     ax0.set_ylim(0, 4500)
     ax0.set_yticks(np.arange(0, 4501, 500))
     ax0.tick_params(labelbottom=False)
-    ax0.set_title("缺齿主力通道 RP2_A2（中间轴 Y向）STFT 时频图（0 ~ 4500 Hz，清晰显示 4 条宽频冲击亮带）", fontsize=11, fontweight="bold")
+    ax0.set_title(f"缺齿主力通道 RP2_A2（中间轴 Y向）STFT 时频图（0 ~ 4500 Hz，稳态段，{len(IMPACT_CENTERS)} 条宽频冲击亮带）", fontsize=11, fontweight="bold")
 
-    ax1.plot(t_seg, band_2fm1_t, color="#9467bd", linewidth=1.5, label=r"$2f_{m1}$ 啮合载波带 (1740±100 Hz) 瞬时峰值 [左轴：失齿瞬间先凹陷后回弹]")
-    ax1.axvspan(0.0, SIM_TRIM_START_S, color="#ffcccc", alpha=0.45, label="前 0.05 s 启动段")
-    ax1.axvline(SIM_TRIM_START_S, color="#d62728", linestyle="--", linewidth=1.0)
+    ax1.plot(t_seg, band_2fm1_t, color="#9467bd", linewidth=1.5, label=r"$2f_{m1}$ 啮合载波带 (1740±100 Hz) 瞬时峰值 [左轴：失齿脱啮瞬间凹陷]")
     ax1.set_ylim(0, 105.0)
     ax1.set_ylabel(r"$2f_{m1}$ 幅值 ($\mathrm{m/s^2}$)", fontsize=9.2, color="#6b21a8")
 
     ax1_r = ax1.twinx()
-    ax1_r.plot(t_seg, band_inter_t, color="#dc2626", linewidth=1.45, linestyle="-", label="2000~2500 Hz 瞬态冲击带峰值 [右轴：4 次冲击尖峰跃升 ~6.3 倍]")
+    ax1_r.plot(t_seg, band_inter_t, color="#dc2626", linewidth=1.45, linestyle="-", label=f"2000~2500 Hz 瞬态冲击带峰值 [右轴：{len(IMPACT_CENTERS)} 次碰撞尖峰突出]")
     ax1_r.set_ylim(0, 10.5)
     ax1_r.set_ylabel(r"冲击带幅值 ($\mathrm{m/s^2}$)", fontsize=9.2, color="#b91c1c")
 
@@ -224,9 +226,9 @@ def main() -> None:
     lines2, labels2 = ax1_r.get_legend_handles_labels()
     ax1.legend(lines1 + lines2, labels1 + labels2, loc="upper right", fontsize=8.0)
 
-    ax1.set_xlabel("仿真时间 (s)（双轨联动印证：脱啮瞬间 2fm1 主载波卸载下凹，重啮合碰撞瞬间激发 2000~2500 Hz 尖锐脉冲）", fontsize=9.3)
-    ax1.set_xlim(0.0, SIM_TRIM_END_S)
-    ax1.set_xticks(np.arange(0.0, 0.501, 0.05))
+    ax1.set_xlabel("仿真时间 (s)（双轨联动印证：脱啮断供使 2fm1 载波凹陷，重啮合碰撞脉冲激发 2000~2500 Hz 宽频突出）", fontsize=9.3)
+    ax1.set_xlim(SIM_TRIM_START_S, SIM_TRIM_END_S)
+    ax1.set_xticks(np.arange(0.05, 0.651, 0.05))
     ax1.grid(True, alpha=0.25)
 
     g2 = RESULT_GRAPH_DIR / "仿真步骤5_缺齿_图2_主力通道RP2_A2时频与能量演化.png"

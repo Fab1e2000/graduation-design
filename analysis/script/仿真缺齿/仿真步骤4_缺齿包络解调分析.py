@@ -27,6 +27,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from 数据读取模块 import (
     SIM_FS_TARGET,
+    SIM_IMPACT_CENTERS,
     SIM_MISSING_DATA_DIR as RESULT_DATA_DIR,
     SIM_MISSING_GRAPH_DIR as RESULT_GRAPH_DIR,
     configure_plot_style,
@@ -37,15 +38,15 @@ configure_plot_style(plt, dpi=150)
 
 SIM_FILE = "sim_missing_30Hz_12800Hz_v2.csv"
 PAD_START_S = 0.032
-PAD_END_S = 0.499
+PAD_END_S = 0.6495
 STEADY_START_S = 0.050
-STEADY_END_S = 0.495
+STEADY_END_S = 0.645
 BAND_LOW = 2000.0
 BAND_HIGH = 2500.0
 NFFT_ENV = 32768
 F_MID = 30.0 * 29.0 / 95.0
 F_IN = 30.0
-IMPACT_CENTERS = [0.1432, 0.2521, 0.3613, 0.4708]
+IMPACT_CENTERS = SIM_IMPACT_CENTERS
 
 CHANNELS = [
     ("RP1_A1", "输入轴 RP1 · X向 (径向)", "#1f77b4"),
@@ -62,7 +63,7 @@ UNIFIED_RP2_YLIM = 1.4
 
 def bandpass_and_envelope_steady(filename: str, col: str):
     """带保护垫片零相位带通滤波 -> 截取稳态段 -> 希尔伯特包络 -> 零填充包络谱。"""
-    t_raw, acc_raw, _, _ = load_simulation_csv(filename=filename, column=col, trim_start_s=0.0, trim_end_s=0.4995)
+    t_raw, acc_raw, _, _ = load_simulation_csv(filename=filename, column=col, trim_start_s=0.0, trim_end_s=None)
     t_pad = np.arange(PAD_START_S, PAD_END_S, 1.0 / SIM_FS_TARGET)
     x_pad = np.interp(t_pad, t_raw, acc_raw)
     st_mask = (t_pad >= STEADY_START_S) & (t_pad <= STEADY_END_S)
@@ -139,20 +140,20 @@ def main() -> None:
     fig, axes = plt.subplots(2, 1, figsize=(12.2, 6.8))
 
     axes[0].plot(t, x_filt, color="#9467bd", alpha=0.55, linewidth=0.7, label=f"① 优选频带滤波波 ({int(BAND_LOW)}~{int(BAND_HIGH)} Hz，峭度跃升至 {filt_kurt:.1f})")
-    axes[0].plot(t, env, color="#d62728", linewidth=1.55, label="② 希尔伯特提取包络外轮廓（清晰剥出 4 次周期性针状冲击）")
+    axes[0].plot(t, env, color="#d62728", linewidth=1.55, label=f"② 希尔伯特提取包络外轮廓（清晰剥出 {len(IMPACT_CENTERS)} 次周期性针状冲击）")
     for idx_i, tc in enumerate(IMPACT_CENTERS):
         axes[0].axvline(tc, color="#b45309", linestyle=":", linewidth=0.95, alpha=0.7)
         axes[0].text(tc + 0.003, -UNIFIED_FIG1_WAVE_YLIM * 0.88, f"冲击#{idx_i+1}", color="#b45309", fontsize=8.3, fontweight="bold")
     axes[0].text(
         0.012, 0.93,
-        "谱峭度选带对照：1500~2000 Hz 强载波带峭度仅 1.55；改选 2000~2500 Hz 瞬态带后峭度升至 50.2",
+        "谱峭度选带对照：1500~2000 Hz 强载波带峭度仅 ~1.55；改选 2000~2500 Hz 瞬态带后峭度跃升数十倍",
         transform=axes[0].transAxes,
         fontsize=8.2,
         va="top",
         bbox=dict(boxstyle="round,pad=0.25", facecolor="#fffbeb", edgecolor="#f59e0b", alpha=0.92),
     )
     axes[0].set_title("缺齿主力通道 RP2_A2：优选频带（2000~2500 Hz）带通滤波 + 希尔伯特包络提取", fontsize=11, fontweight="bold")
-    axes[0].set_xlabel("仿真时间 (s)（全稳态段 0.050 ~ 0.495 s，冲击间隔 ΔT ≈ 0.1092 s）", fontsize=9.5)
+    axes[0].set_xlabel(f"仿真时间 (s)（稳态段 {STEADY_START_S:.2f} ~ {STEADY_END_S:.3f} s，冲击间隔 ΔT ≈ 0.1092 s）", fontsize=9.5)
     axes[0].set_ylabel(r"加速度 ($\mathrm{m/s^2}$)", fontsize=9.5)
     axes[0].set_xlim(STEADY_START_S, STEADY_END_S)
     axes[0].set_ylim(-UNIFIED_FIG1_WAVE_YLIM, UNIFIED_FIG1_WAVE_YLIM)

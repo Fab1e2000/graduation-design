@@ -22,6 +22,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from 数据读取模块 import (
+    SIM_IMPACT_CENTERS,
     SIM_MISSING_GRAPH_DIR as RESULT_GRAPH_DIR,
     load_simulation_csv,
 )
@@ -55,7 +56,7 @@ CHANNELS = [
     ("RP1_A1", "输入轴 RP1 · X向（径向/中心距方向）"),
 ]
 
-IMPACT_CENTERS = [0.1432, 0.2521, 0.3613, 0.4708]
+IMPACT_CENTERS = SIM_IMPACT_CENTERS
 
 
 def load_pair(channel: str):
@@ -152,9 +153,10 @@ def plot_single_impact_4ch(data: dict) -> Path:
 
 
 def plot_all_four_impacts_rp2(data: dict) -> Path:
-    """图 2：中间轴 RP2_A2 与 RP2_A1 全部 4 次周期性冲击瞬间细节对照。"""
+    """图 2：中间轴 RP2_A2 与 RP2_A1 全部 5 次周期性冲击瞬间细节对照。"""
     win_half_ms = 9.0  # 每窗共 18 ms（-9 ~ +9 ms）
-    fig, axes = plt.subplots(2, 4, figsize=(15.5, 6.8), sharex=True, sharey="row")
+    n_imp = len(IMPACT_CENTERS)
+    fig, axes = plt.subplots(2, n_imp, figsize=(3.6 * n_imp, 6.8), sharex=True, sharey="row")
 
     rp2_rows = [
         ("RP2_A2", "中间轴 RP2_A2（Y向·切向）"),
@@ -210,7 +212,7 @@ def plot_all_four_impacts_rp2(data: dict) -> Path:
                 ax.legend(loc="lower left", fontsize=8.3, framealpha=0.9)
 
     fig.suptitle(
-        r"中间轴 RP2 四次周期性缺齿冲击瞬间对照（周期 $T_{\mathrm{mid}} \approx 0.1092\ \mathrm{s}$，$f_{\mathrm{mid}} = 9.16\ \mathrm{Hz}$）",
+        rf"中间轴 RP2 全部 {n_imp} 次周期性缺齿冲击瞬间对照（周期 $T_{{\mathrm{{mid}}}} \approx 0.1092\ \mathrm{{s}}$，$f_{{\mathrm{{mid}}}} = 9.16\ \mathrm{{Hz}}$）",
         fontsize=13.2,
         fontweight="bold",
         y=0.99,

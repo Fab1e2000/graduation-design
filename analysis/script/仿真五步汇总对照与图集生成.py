@@ -35,6 +35,7 @@ from 数据读取模块 import (
     SIM_FS_TARGET,
     SIM_HEALTHY_DATA_DIR,
     SIM_HEALTHY_GRAPH_DIR,
+    SIM_IMPACT_CENTERS,
     SIM_MISSING_DATA_DIR,
     SIM_MISSING_GRAPH_DIR,
     SIM_TRIM_END_S,
@@ -175,13 +176,13 @@ def build_four_panel_overlay() -> Path:
     nyq = 0.5 * SIM_FS_TARGET
     b, a = butter(4, [2000.0 / nyq, 2500.0 / nyq], btype="bandpass")
     for fn, col_c, lbl, lw in [
-        (HEALTHY_CSV, C_HEALTHY, "健康基准 (SNR = 1.63，滤波峭度 2.78)", 1.3),
-        (MISSING_CSV, C_MISSING, "缺齿故障 (SNR = 9.29，滤波峭度 50.19)", 1.5),
+        (HEALTHY_CSV, C_HEALTHY, "健康基准", 1.3),
+        (MISSING_CSV, C_MISSING, "缺齿故障", 1.5),
     ]:
-        tr, ar, _, _ = load_simulation_csv(fn, "RP2_A2", 0.0, 0.4995)
-        tp = np.arange(0.032, 0.499, 1.0 / SIM_FS_TARGET)
+        tr, ar, _, _ = load_simulation_csv(fn, "RP2_A2", 0.0, None)
+        tp = np.arange(0.032, min(0.6495, float(tr[-1])), 1.0 / SIM_FS_TARGET)
         xp = np.interp(tp, tr, ar)
-        st = (tp >= 0.050) & (tp <= 0.495)
+        st = (tp >= SIM_TRIM_START_S) & (tp <= SIM_TRIM_END_S - 0.003)
         xp -= float(np.mean(xp[st]))
         xf = filtfilt(b, a, xp)[st]
         env = np.abs(hilbert(xf))
@@ -203,29 +204,31 @@ def build_four_panel_overlay() -> Path:
     ax.legend(loc="upper right", fontsize=8.4)
     ax.grid(True, alpha=0.25)
 
-    # --- (1, 1) 主力通道 RP2_A2：STFT 2000~2500 Hz 瞬态冲击带时间演化同轴叠绘 ---
+    # --- (1, 1) 主力通道 RP2_A2：STFT 2000~2500 Hz 瞬态冲击带时间演化同轴叠绘（纯稳态段，无启动段） ---
     ax = axes[1, 1]
+    pad_s = 0.030
     for fn, col_c, lbl, lw in [
-        (HEALTHY_CSV, C_HEALTHY, "健康基准 (冲击带 CV = 24.3%，平稳贴零)", 1.25),
-        (MISSING_CSV, C_MISSING, "缺齿故障 (冲击带 CV = 148.9%，4 次周期脉冲)", 1.45),
+        (HEALTHY_CSV, C_HEALTHY, "健康基准（平稳贴零）", 1.25),
+        (MISSING_CSV, C_MISSING, f"缺齿故障（{len(SIM_IMPACT_CENTERS)} 次周期脉冲）", 1.45),
     ]:
-        tr, ar, _, _ = load_simulation_csv(fn, "RP2_A2", 0.0, SIM_TRIM_END_S)
-        tu = np.arange(0.0, SIM_TRIM_END_S, 1.0 / SIM_FS_TARGET)
+        tr, ar, _, _ = load_simulation_csv(fn, "RP2_A2", 0.0, None)
+        tu = np.arange(pad_s, min(SIM_TRIM_END_S + 0.0015, float(tr[-1])), 1.0 / SIM_FS_TARGET)
         xu = np.interp(tu, tr, ar)
         xu -= float(np.mean(xu[tu >= SIM_TRIM_START_S]))
         f_s, t_s, Z = stft(xu, fs=SIM_FS_TARGET, window="hann", nperseg=256, noverlap=240, nfft=512, boundary="zeros")
-        amp_s = np.abs(Z) * 2.0
+        t_s = pad_s + t_s
+        m_keep = (t_s >= SIM_TRIM_START_S) & (t_s <= SIM_TRIM_END_S)
+        amp_s = np.abs(Z[:, m_keep]) * 2.0
+        t_s = t_s[m_keep]
         m_in = (f_s >= 2000.0) & (f_s <= 2500.0)
         pk_t = np.max(amp_s[m_in], axis=0)
         ax.plot(t_s, pk_t, color=col_c, linewidth=lw, label=lbl)
-    ax.axvspan(0.0, SIM_TRIM_START_S, color="#fee2e2", alpha=0.5, label="前 0.05 s 启动升速段")
-    ax.axvline(SIM_TRIM_START_S, color="#991b1b", linestyle="--", linewidth=0.9)
-    for idx_i, tc in enumerate([0.1432, 0.2521, 0.3613, 0.4708]):
+    for idx_i, tc in enumerate(SIM_IMPACT_CENTERS):
         ax.axvline(tc, color="#d97706", linestyle=":", linewidth=0.9, alpha=0.7)
-        ax.text(tc + 0.005, 6.8, f"#{idx_i+1}", color="#b45309", fontsize=8.2, fontweight="bold")
-    ax.set_xlim(0.0, SIM_TRIM_END_S)
+        ax.text(tc + 0.005, 9.8, f"#{idx_i+1}", color="#b45309", fontsize=8.2, fontweight="bold")
+    ax.set_xlim(SIM_TRIM_START_S, SIM_TRIM_END_S)
     ax.set_ylim(0, 11.6)
-    ax.set_xlabel("仿真时间 (s)（冲击周期 T_mid ≈ 0.1092 s）", fontsize=9.2)
+    ax.set_xlabel("仿真时间 (s)（稳态 5 周期，冲击间隔 T_mid ≈ 0.1092 s）", fontsize=9.2)
     ax.set_ylabel(r"STFT 冲击带瞬时峰值 ($\mathrm{m/s^2}$)", fontsize=9.5)
     ax.set_title("④ 步骤 5 同轴叠绘：RP2_A2 在 2000~2500 Hz 频带的瞬时幅值演化", fontsize=10.5, fontweight="bold")
     ax.legend(loc="upper right", fontsize=8.1)
@@ -280,29 +283,36 @@ def build_print_pdf(overlay_png: Path) -> Path:
         ("步骤 5 · 图 2   RP2_A2 时频图与双频带瞬时幅值联动演化", SIM_HEALTHY_GRAPH_DIR / "仿真步骤5_图2_主力通道RP2_A2时频与能量演化.png", SIM_MISSING_GRAPH_DIR / "仿真步骤5_缺齿_图2_主力通道RP2_A2时频与能量演化.png"),
     ]
 
-    total_pages = 1 + len(paired_pages) + 2  # 封面目录 + 11组对照 + 冲击瞬间放大页 + 四维总览页 = 14页
+    cf_fig1 = SIM_MISSING_GRAPH_DIR / "仿真缺齿_局部齿接触力_图1_单齿接触力与四通道振动时域对照.png"
+    cf_fig2 = SIM_MISSING_GRAPH_DIR / "仿真缺齿_局部齿接触力_图2_五周期稳态总接触力与振动联动.png"
+    has_cf_page = cf_fig1.exists() and cf_fig2.exists()
+    total_pages = 1 + len(paired_pages) + 2 + (1 if has_cf_page else 0)
 
     with PdfPages(out_pdf) as pdf:
         # === 第 1 页：封面目录与关键参数速查 ===
         fig = plt.figure(figsize=a4_size, facecolor="white")
-        fig.text(0.06, 0.935, "第一级齿轮副健康 vs 缺齿仿真五步分析图集（v2 精修版）", fontsize=16.5, fontweight="bold", color="#0f172a")
+        fig.text(0.06, 0.935, "第一级齿轮副健康 vs 缺齿仿真五步分析图集（v3 · 5 周期 + 单齿接触力版）", fontsize=14.8, fontweight="bold", color="#0f172a")
         fig.text(
             0.06, 0.903,
-            "工况：输入 30 Hz (1800 rpm) | 中间轴 f_mid = 9.16 Hz (T = 0.1092 s) | 啮合 f_m1 = 870 Hz | fs = 12800 Hz | 稳态 0.05~0.498 s",
-            fontsize=8.1, color="#475569",
+            f"工况：输入 30 Hz (1800 rpm) | 中间轴 f_mid = 9.16 Hz (T = 0.1092 s) | 啮合 f_m1 = 870 Hz | fs = 12800 Hz | 稳态 {SIM_TRIM_START_S:.2f}~{SIM_TRIM_END_S:.3f} s (5 周期)",
+            fontsize=7.9, color="#475569",
         )
         fig.add_artist(plt.Line2D([0.06, 0.94], [0.886, 0.886], transform=fig.transFigure, color="#94a3b8", linewidth=1.1))
 
         toc_items = [(idx + 2, p[0]) for idx, p in enumerate(paired_pages)] + [
-            (13, "补充 · 冲击瞬间   单次冲击四通道放大与 RP2 四次周期性冲击细节对比"),
-            (14, "五步总结总览   健康 vs 缺齿四维特征同轴叠绘与敏感度对比"),
+            (13, "补充 · 冲击瞬间   单次冲击四通道放大与 RP2 五次周期性冲击细节对比"),
         ]
+        if has_cf_page:
+            toc_items.append((14, "补充 · 局部接触力 单齿接触力交替（#13~#17）与四通道振动时域对照"))
+            toc_items.append((15, "五步总结总览   健康 vs 缺齿四维特征同轴叠绘与敏感度对比"))
+        else:
+            toc_items.append((14, "五步总结总览   健康 vs 缺齿四维特征同轴叠绘与敏感度对比"))
         y_cursor = 0.852
         for pno, ptitle in toc_items:
             fig.text(0.065, y_cursor, f"P{pno:02d}", fontsize=9.8, fontweight="bold", color="#2563eb", va="center")
-            fig.text(0.125, y_cursor, ptitle, fontsize=9.8, color="#1e293b", va="center")
-            fig.add_artist(plt.Line2D([0.06, 0.94], [y_cursor - 0.020, y_cursor - 0.020], transform=fig.transFigure, color="#f1f5f9", linewidth=0.8))
-            y_cursor -= 0.043
+            fig.text(0.125, y_cursor, ptitle, fontsize=9.5, color="#1e293b", va="center")
+            fig.add_artist(plt.Line2D([0.06, 0.94], [y_cursor - 0.019, y_cursor - 0.019], transform=fig.transFigure, color="#f1f5f9", linewidth=0.8))
+            y_cursor -= 0.041
 
         # 核心修复说明框
         summary_text = (
@@ -352,9 +362,24 @@ def build_print_pdf(overlay_png: Path) -> Path:
         pdf.savefig(fig, dpi=200)
         plt.close(fig)
 
-        # === 第 14 页：四维同轴叠绘总览页 ===
+        # === 可选新增页：局部齿接触力与振动时域对照 ===
+        if has_cf_page:
+            fig = plt.figure(figsize=a4_size, facecolor="white")
+            _draw_header_and_notes(fig, "补充 · 局部接触力   单齿接触力交替（#13~#17）与四通道振动时域对照", 14, total_pages, note_top=0.125)
+            _place_image_in_box(
+                fig, cf_fig1, (0.055, 0.485, 0.890, 0.430),
+                "图 1：第 3 次缺齿过啮合瞬间局部单齿接触力（#13~#17）与四通道振动同轴对照", "#991b1b",
+            )
+            _place_image_in_box(
+                fig, cf_fig2, (0.055, 0.140, 0.890, 0.320),
+                "图 2：稳态 5 周期（0.05~0.648 s）总啮合接触力与 RP2_A2 振动加速度联动演化", "#0f172a",
+            )
+            pdf.savefig(fig, dpi=200)
+            plt.close(fig)
+
+        # === 末页：四维同轴叠绘总览页 ===
         fig = plt.figure(figsize=a4_size, facecolor="white")
-        _draw_header_and_notes(fig, "五步总结总览   健康 vs 缺齿四维特征同轴叠绘与诊断结论", 14, total_pages, note_top=0.22)
+        _draw_header_and_notes(fig, "五步总结总览   健康 vs 缺齿四维特征同轴叠绘与诊断结论", total_pages, total_pages, note_top=0.22)
         _place_image_in_box(fig, overlay_png, (0.050, 0.360, 0.900, 0.555), "主力通道 RP2_A2 及四通道故障敏感度同图叠绘", "#0f172a")
         concl_box = (
             "主力通道 RP2_A2（中间轴 Y 向切向）五步核心诊断指标速查：\n"

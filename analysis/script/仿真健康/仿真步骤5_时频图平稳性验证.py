@@ -61,10 +61,14 @@ CHANNEL_DB_VMAX = {
 DB_SPAN = 48.0
 
 
-def load_full_uniform(col: str) -> tuple[np.ndarray, np.ndarray]:
-    """读取 0 ~ 0.498 s 信号（保留前 0.05 s 启动段展示升速轨迹，剔除 0.500 s 末端伪影）。"""
-    t, acc, _, _ = load_simulation_csv(filename=SIM_FILE, column=col, trim_start_s=0.0, trim_end_s=SIM_TRIM_END_S)
-    t_u = np.arange(0.0, SIM_TRIM_END_S, 1.0 / SIM_FS_TARGET)
+PAD_START_S = 0.030
+
+
+def load_padded_uniform(col: str) -> tuple[np.ndarray, np.ndarray]:
+    """读取带前后垫片的 [0.030, 0.6495] s 信号做 STFT，随后裁切至纯稳态 [0.05, 0.648] s（无启动段且无边缘暗边）。"""
+    t, acc, _, _ = load_simulation_csv(filename=SIM_FILE, column=col, trim_start_s=0.0, trim_end_s=None)
+    t_end_pad = min(SIM_TRIM_END_S + 0.0015, float(t[-1]))
+    t_u = np.arange(PAD_START_S, t_end_pad, 1.0 / SIM_FS_TARGET)
     x = np.interp(t_u, t, acc)
     x = x - float(np.mean(x[t_u >= SIM_TRIM_START_S]))
     return t_u, x
@@ -80,7 +84,10 @@ def compute_stft_db(x: np.ndarray, fs: float):
         nfft=NFFT,
         boundary="zeros",
     )
-    amp = np.abs(Zxx) * 2.0
+    t_seg = PAD_START_S + t_seg
+    m_keep = (t_seg >= SIM_TRIM_START_S) & (t_seg <= SIM_TRIM_END_S)
+    t_seg = t_seg[m_keep]
+    amp = np.abs(Zxx[:, m_keep]) * 2.0
     amp_db = 20.0 * np.log10(np.maximum(amp, 1e-6))
     return f, t_seg, amp, amp_db
 
@@ -97,11 +104,11 @@ def main() -> None:
     rows = []
 
     for col, desc in CHANNELS:
-        _, x = load_full_uniform(col)
+        _, x = load_padded_uniform(col)
         f, t_seg, amp, amp_db = compute_stft_db(x, SIM_FS_TARGET)
         stft_res[col] = (f, t_seg, amp, amp_db, desc)
 
-        m_st = (t_seg >= 0.06) & (t_seg <= 0.48)
+        m_st = (t_seg >= 0.06) & (t_seg <= SIM_TRIM_END_S - 0.015)
         m_band_2fm1 = (f >= 2 * FM1 - 100.0) & (f <= 2 * FM1 + 100.0)
         m_band_inter = (f >= 2000.0) & (f <= 2500.0)
 
@@ -152,20 +159,19 @@ def main() -> None:
         cbar = fig.colorbar(pcm, ax=ax, pad=0.015)
         cbar.set_label("幅值 (dB)", fontsize=8.5)
 
-        ax.axvline(SIM_TRIM_START_S, color="#00e5ff", linestyle="--", linewidth=1.1, alpha=0.85)
         for k in range(1, 8):
             ax.axhline(k * FM1, color="white", linestyle=":", linewidth=0.7, alpha=0.5)
             if c == 1 and k <= 6:
-                ax.text(0.492, k * FM1 + 65, f"{k}fm1", color="white", fontsize=7.6, ha="right", alpha=0.85)
+                ax.text(SIM_TRIM_END_S - 0.006, k * FM1 + 65, f"{k}fm1", color="white", fontsize=7.6, ha="right", alpha=0.85)
 
         ax.set_title(f"{col} — {desc}（色标 {vmin:.1f} ~ {vmax:.1f} dB）", fontsize=10.2, fontweight="bold")
         if r == 1:
-            ax.set_xlabel("仿真时间 (s)（青虚线左侧为前 0.05 s 启动升速段）", fontsize=9)
+            ax.set_xlabel(f"仿真时间 (s)（稳态段 {SIM_TRIM_START_S:.2f}~{SIM_TRIM_END_S:.3f} s，保留原始时间刻度）", fontsize=9)
         if c == 0:
             ax.set_ylabel("频率 (Hz)", fontsize=9.5)
-        ax.set_xlim(0.0, SIM_TRIM_END_S)
+        ax.set_xlim(SIM_TRIM_START_S, SIM_TRIM_END_S)
         ax.set_ylim(0.0, 6400.0)
-        ax.set_xticks(np.arange(0.0, 0.501, 0.05))
+        ax.set_xticks(np.arange(0.05, 0.651, 0.05))
         ax.set_yticks(np.arange(0.0, 6401.0, 800.0))
 
     fig.suptitle("健康仿真四通道 STFT 时频图（0 ~ 6400 Hz，窗长 20 ms，与缺齿严格统一色标）——啮合亮带笔直无竖条", fontsize=12.2, fontweight="bold", y=0.995)
@@ -194,21 +200,18 @@ def main() -> None:
     pcm = ax0.pcolormesh(t_seg, f[m_4k5], amp_db[m_4k5], shading="gouraud", cmap="inferno", vmin=vmin, vmax=vmax)
     cbar = fig.colorbar(pcm, cax=cax)
     cbar.set_label("幅值 (dB)", fontsize=9)
-    ax0.axvline(SIM_TRIM_START_S, color="#00e5ff", linestyle="--", linewidth=1.2)
     ax0.axhspan(2000.0, 2500.0, color="#38bdf8", alpha=0.14)
     ax0.text(0.06, 2230, "步骤4优选冲击监测带 (2000~2500 Hz)", color="#bae6fd", fontsize=8.3, va="center")
     for k in range(1, 6):
         ax0.axhline(k * FM1, color="white", linestyle=":", linewidth=0.85, alpha=0.6)
-        ax0.text(0.490, k * FM1 + 55, rf"${k}f_{{m1}}={int(k*FM1)}\ \mathrm{{Hz}}$", color="white", fontsize=8.3, ha="right")
+        ax0.text(SIM_TRIM_END_S - 0.008, k * FM1 + 55, rf"${k}f_{{m1}}={int(k*FM1)}\ \mathrm{{Hz}}$", color="white", fontsize=8.3, ha="right")
     ax0.set_ylabel("频率 (Hz)", fontsize=9.5)
     ax0.set_ylim(0, 4500)
     ax0.set_yticks(np.arange(0, 4501, 500))
     ax0.tick_params(labelbottom=False)
-    ax0.set_title("健康主力通道 RP2_A2（中间轴 Y向）STFT 时频图（0 ~ 4500 Hz，与缺齿同色标）", fontsize=11, fontweight="bold")
+    ax0.set_title("健康主力通道 RP2_A2（中间轴 Y向）STFT 时频图（0 ~ 4500 Hz，稳态段，与缺齿同色标）", fontsize=11, fontweight="bold")
 
     ax1.plot(t_seg, band_2fm1_t, color="#9467bd", linewidth=1.5, label=r"$2f_{m1}$ 啮合载波带 (1740±100 Hz) 瞬时峰值 [左轴]")
-    ax1.axvspan(0.0, SIM_TRIM_START_S, color="#ffcccc", alpha=0.45, label="前 0.05 s 启动段")
-    ax1.axvline(SIM_TRIM_START_S, color="#d62728", linestyle="--", linewidth=1.0)
     ax1.set_ylim(0, 105.0)
     ax1.set_ylabel(r"$2f_{m1}$ 幅值 ($\mathrm{m/s^2}$)", fontsize=9.2, color="#6b21a8")
 
@@ -222,8 +225,8 @@ def main() -> None:
     ax1.legend(lines1 + lines2, labels1 + labels2, loc="upper right", fontsize=8.3)
 
     ax1.set_xlabel("仿真时间 (s)（健康稳态下紫线笔直稳定在 ~80 m/s²，红线平贴底噪 ~1 m/s² 无脉冲）", fontsize=9.5)
-    ax1.set_xlim(0.0, SIM_TRIM_END_S)
-    ax1.set_xticks(np.arange(0.0, 0.501, 0.05))
+    ax1.set_xlim(SIM_TRIM_START_S, SIM_TRIM_END_S)
+    ax1.set_xticks(np.arange(0.05, 0.651, 0.05))
     ax1.grid(True, alpha=0.25)
 
     g2 = RESULT_GRAPH_DIR / "仿真步骤5_图2_主力通道RP2_A2时频与能量演化.png"

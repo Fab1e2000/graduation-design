@@ -40,9 +40,9 @@ configure_plot_style(plt, dpi=150)
 
 SIM_FILE = "sim_healthy_30Hz_12800Hz_v2.csv"
 PAD_START_S = 0.032
-PAD_END_S = 0.499
+PAD_END_S = 0.6495
 STEADY_START_S = 0.050
-STEADY_END_S = 0.495
+STEADY_END_S = 0.645
 BAND_LOW = 2000.0            # 谱峭度优选带下限（避开 2fm1=1740 Hz 强啮合载波）
 BAND_HIGH = 2500.0           # 谱峭度优选带上限（避开 3fm1=2610 Hz 强啮合载波）
 NFFT_ENV = 32768
@@ -65,7 +65,7 @@ UNIFIED_RP2_YLIM = 1.4
 
 def bandpass_and_envelope_steady(filename: str, col: str):
     """带保护垫片零相位带通滤波 -> 截取稳态段 -> 希尔伯特包络 -> 零填充包络谱。"""
-    t_raw, acc_raw, _, _ = load_simulation_csv(filename=filename, column=col, trim_start_s=0.0, trim_end_s=0.4995)
+    t_raw, acc_raw, _, _ = load_simulation_csv(filename=filename, column=col, trim_start_s=0.0, trim_end_s=None)
     t_pad = np.arange(PAD_START_S, PAD_END_S, 1.0 / SIM_FS_TARGET)
     x_pad = np.interp(t_pad, t_raw, acc_raw)
     st_mask = (t_pad >= STEADY_START_S) & (t_pad <= STEADY_END_S)
@@ -144,7 +144,7 @@ def main() -> None:
     axes[0].plot(t, x_filt, color="#9467bd", alpha=0.55, linewidth=0.7, label=f"① 优选频带滤波波 ({int(BAND_LOW)}~{int(BAND_HIGH)} Hz，峭度 = {filt_kurt:.2f})")
     axes[0].plot(t, env, color="#d62728", linewidth=1.5, label="② 希尔伯特提取的包络外轮廓（健康基线平稳贴零）")
     axes[0].set_title("健康主力通道 RP2_A2：避开强啮合载波后的啮合间频带（2000~2500 Hz）包络提取", fontsize=11, fontweight="bold")
-    axes[0].set_xlabel("仿真时间 (s)（全稳态段 0.050 ~ 0.495 s，与缺齿同纵轴 ±28 m/s²）", fontsize=9.5)
+    axes[0].set_xlabel(f"仿真时间 (s)（全稳态段 {STEADY_START_S:.2f} ~ {STEADY_END_S:.3f} s，与缺齿同纵轴 ±{UNIFIED_FIG1_WAVE_YLIM:.0f} m/s²）", fontsize=9.5)
     axes[0].set_ylabel(r"加速度 ($\mathrm{m/s^2}$)", fontsize=9.5)
     axes[0].set_xlim(STEADY_START_S, STEADY_END_S)
     axes[0].set_ylim(-UNIFIED_FIG1_WAVE_YLIM, UNIFIED_FIG1_WAVE_YLIM)

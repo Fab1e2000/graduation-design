@@ -46,12 +46,13 @@ STAGE_DESC: Dict[str, str] = {
 
 G_TO_MS2 = 9.80665
 
-# Abaqus v2 仿真统一分析区间约定：
-# - 剔除前 0.05 s Smooth Step 升速启动瞬态
-# - 剔除末尾 > 0.498 s 降采样/抗混叠滤波边界跳变伪影（t=0.500 s 处单点失真）
+# Abaqus v3 仿真统一分析区间约定（5 个完整缺齿周期）：
+# - 剔除前 0.05 s Smooth Step 升速启动瞬态（不在图中体现，保留真实时间刻度）
+# - 剔除末尾 > 0.648 s 滤波边界保护段
 SIM_TRIM_START_S: float = 0.05
-SIM_TRIM_END_S: float = 0.498
+SIM_TRIM_END_S: float = 0.648
 SIM_FS_TARGET: float = 12800.0
+SIM_IMPACT_CENTERS: List[float] = [0.1432, 0.2521, 0.3613, 0.4708, 0.5800]
 
 # 兼容 Windows 与 macOS 的科研绘图中文字体列表
 PLOT_FONT_SANS: List[str] = [
@@ -208,7 +209,7 @@ def load_simulation_steady_uniform(
         filename=filename,
         column=column,
         trim_start_s=0.0,
-        trim_end_s=0.4995,
+        trim_end_s=None,
     )
     n_pts = int(np.floor((trim_end_s - trim_start_s) * fs_target)) + 1
     t_u = trim_start_s + np.arange(n_pts, dtype=np.float64) / fs_target
@@ -217,3 +218,21 @@ def load_simulation_steady_uniform(
     if remove_mean:
         x_u = x_u - float(np.mean(x_u))
     return t_u, x_u
+
+
+def load_contact_force_csv(
+    tag: str = "missing",
+    trim_start_s: float = SIM_TRIM_START_S,
+    trim_end_s: float | None = SIM_TRIM_END_S,
+):
+    """读取 12800 Hz 总啮合接触力与局部单齿接触力 CSV（返回 pandas.DataFrame）。"""
+    import pandas as pd
+
+    csv_path = SIM_DATA_DIR / f"contact_force_{tag}_12800Hz.csv"
+    df = pd.read_csv(csv_path)
+    mask = np.ones(len(df), dtype=bool)
+    if trim_start_s > 0:
+        mask &= df["Time_s"].to_numpy() >= trim_start_s
+    if trim_end_s is not None:
+        mask &= df["Time_s"].to_numpy() <= trim_end_s
+    return df.loc[mask].reset_index(drop=True)

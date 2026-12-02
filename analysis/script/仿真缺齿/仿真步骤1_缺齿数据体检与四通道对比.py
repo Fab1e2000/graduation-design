@@ -21,6 +21,7 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from 数据读取模块 import (
+    SIM_IMPACT_CENTERS,
     SIM_MISSING_DATA_DIR as RESULT_DATA_DIR,
     SIM_MISSING_GRAPH_DIR as RESULT_GRAPH_DIR,
     SIM_TRIM_END_S,
@@ -39,8 +40,8 @@ CHANNELS = [
     ("RP2_A2", "中间轴 RP2 · Y向 (切向/啮合受力方向)", "#9467bd"),
 ]
 
-IMPACT_CENTERS = [0.1432, 0.2521, 0.3613, 0.4708]
-UNIFIED_WAVE_YLIM = 1200.0
+IMPACT_CENTERS = SIM_IMPACT_CENTERS
+UNIFIED_WAVE_YLIM = 800.0
 UNIFIED_ZOOM_YLIM = 135.0
 
 
@@ -75,21 +76,16 @@ def main() -> None:
 
     yticks = np.linspace(-UNIFIED_WAVE_YLIM, UNIFIED_WAVE_YLIM, 5)
 
-    # === 图 1：四通道 0~0.5 s 全时段波形（健康与缺齿统一横纵轴分度） ===
+    # === 图 1：四通道稳态时段波形（0.05 ~ 0.648 s，彻底剔除未稳定启动段，含 5 次缺齿冲击） ===
     fig, axes = plt.subplots(4, 1, figsize=(12, 9.6), sharex=True, sharey=True)
     for ax, (col, desc, color) in zip(axes, CHANNELS):
         t, acc, _, _, _ = all_data[col]
         steady = (t >= SIM_TRIM_START_S) & (t <= SIM_TRIM_END_S)
         st_rms = float(np.sqrt(np.mean(acc[steady] ** 2)))
         st_pk = float(np.max(np.abs(acc[steady])))
-        valid_plot = t <= 0.4995
-        ax.plot(t[valid_plot], acc[valid_plot], color=color, linewidth=0.65)
-        ax.axvspan(0.0, SIM_TRIM_START_S, color="#ffcccc", alpha=0.45, label="前 0.05 s 启动瞬态（剔除）")
-        ax.axvspan(SIM_TRIM_END_S, 0.50, color="#fde68a", alpha=0.65, label="末尾 2 ms 滤波边界保护（剔除）")
-        ax.axvline(SIM_TRIM_START_S, color="#d62728", linestyle="--", linewidth=0.9)
-        ax.axvline(SIM_TRIM_END_S, color="#d97706", linestyle="--", linewidth=0.9)
+        ax.plot(t[steady], acc[steady], color=color, linewidth=0.65)
         for idx_imp, tc in enumerate(IMPACT_CENTERS):
-            lbl_imp = "4 次缺齿冲击时刻 (ΔT ≈ 0.1092 s)" if idx_imp == 0 else None
+            lbl_imp = f"{len(IMPACT_CENTERS)} 次缺齿冲击时刻 (ΔT ≈ 0.1092 s)" if idx_imp == 0 else None
             ax.axvline(tc, color="#b45309", linestyle=":", linewidth=0.95, alpha=0.75, label=lbl_imp)
         ax.set_ylim(-UNIFIED_WAVE_YLIM, UNIFIED_WAVE_YLIM)
         ax.set_yticks(yticks)
@@ -101,15 +97,15 @@ def main() -> None:
         )
         ax.grid(True, alpha=0.25)
         if col == "RP1_A1":
-            ax.legend(loc="upper right", ncol=3, fontsize=8.2)
+            ax.legend(loc="upper right", fontsize=8.5)
 
-    axes[-1].set_xlim(0.0, 0.50)
-    axes[-1].set_xticks(np.arange(0.0, 0.501, 0.05))
+    axes[-1].set_xlim(SIM_TRIM_START_S, SIM_TRIM_END_S)
+    axes[-1].set_xticks(np.arange(0.05, 0.651, 0.05))
     axes[-1].set_xlabel(
-        f"仿真时间 (s)（有效稳态段 {SIM_TRIM_START_S:.2f}~{SIM_TRIM_END_S:.3f} s；健康与缺齿统一纵轴 ±{UNIFIED_WAVE_YLIM:.0f} m/s²）",
+        f"仿真时间 (s)（稳态段 {SIM_TRIM_START_S:.2f}~{SIM_TRIM_END_S:.3f} s，保留原始时间刻度；统一纵轴 ±{UNIFIED_WAVE_YLIM:.0f} m/s²）",
         fontsize=9.5,
     )
-    fig.suptitle("缺齿仿真（SS1.5-95 单齿全缺）四通道全时段波形对照（30 Hz，Abaqus v2 首尾双截断体检）", fontsize=13, fontweight="bold", y=0.995)
+    fig.suptitle("缺齿仿真（SS1.5-95 单齿全缺）四通道稳态时域波形对照（30 Hz，5 周期稳态段）", fontsize=13, fontweight="bold", y=0.995)
     fig.tight_layout()
     g1 = RESULT_GRAPH_DIR / "仿真步骤1_缺齿_图1_四通道全时段波形与启动段剔除.png"
     fig.savefig(g1, bbox_inches="tight")
@@ -132,7 +128,7 @@ def main() -> None:
     )
     axes[0].set_xlabel("仿真时间 (s)", fontsize=9)
     axes[0].set_ylabel("相邻采样步长 (μs)", fontsize=9)
-    axes[0].set_xlim(0.0, 0.50)
+    axes[0].set_xlim(SIM_TRIM_START_S, SIM_TRIM_END_S)
     axes[0].legend(loc="upper right", fontsize=9)
     axes[0].grid(True, alpha=0.3)
 
