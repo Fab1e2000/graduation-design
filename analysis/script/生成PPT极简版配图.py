@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """
-生成组会汇报专用【极简清爽版】配图集（保存至 analysis/result/ppt_graphs/）：
+生成组会使用的图 1、2、3、5，保存到 analysis/result/ppt_graphs/。
+图 4 采用正式汇报第 7 页的定稿图片。
   - 彻底移除 < 0.05 s 未稳定启动段，保留真实仿真时间刻度 0.05 ~ 0.648 s（完整 5 个缺齿周期）
   - 放大字号与线宽、去掉冗余长括号说明，统一蓝（健康）红（缺齿）直觉视觉对比
   - 兼顾主力通道 RP2_A2 极简主图与四通道监测全景对比
@@ -15,7 +16,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from scipy.signal import butter, filtfilt, hilbert, stft
+from scipy.signal import stft
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -201,133 +202,8 @@ def fig3_spectrum_and_sideband() -> None:
     plt.close(fig)
 
 
-def fig4_envelope_and_stft_mechanism() -> None:
-    """极简图 4：包络谱同轴对比 + 步骤五图二载波凹陷/冲击带突出联动（纯稳态 5 周期）。"""
-    nyq = 0.5 * SIM_FS_TARGET
-    b, a = butter(4, [2000.0 / nyq, 2500.0 / nyq], btype="bandpass")
-    nfft = 32768
-
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14.0, 4.8))
-
-    # 左：0~60 Hz 包络谱
-    for fn, col, lbl in [(HEALTHY_CSV, C_H, "健康基准"), (MISSING_CSV, C_M, "缺齿故障")]:
-        tr, ar, _, _ = load_simulation_csv(fn, "RP2_A2", 0.0, None)
-        tp = np.arange(0.032, min(0.6495, float(tr[-1])), 1.0 / SIM_FS_TARGET)
-        xp = np.interp(tp, tr, ar)
-        st = (tp >= SIM_TRIM_START_S) & (tp <= SIM_TRIM_END_S - 0.003)
-        xp -= float(np.mean(xp[st]))
-        xf = filtfilt(b, a, xp)[st]
-        env = np.abs(hilbert(xf))
-        env0 = env - float(np.mean(env))
-        win = np.hanning(len(env0))
-        ea = np.abs(np.fft.rfft(env0 * win, n=nfft)) * (2.0 / np.sum(win))
-        ef = np.fft.rfftfreq(nfft, 1.0 / SIM_FS_TARGET)
-        m60 = ef <= 60.0
-        ax1.plot(ef[m60], ea[m60], color=col, linewidth=1.5, label=lbl)
-    for k in range(1, 7):
-        ax1.axvline(k * F_MID, color="#94A3B8", linestyle="--", linewidth=0.9)
-    ax1.set_xlim(0, 60)
-    ax1.set_xlabel("包络频率 (Hz)", fontsize=12)
-    ax1.set_ylabel(r"包络幅值 ($\mathrm{m/s^2}$)", fontsize=12)
-    ax1.set_title("2000~2500 Hz 优选带包络谱（1x~6x f_mid）", fontsize=13, fontweight="bold")
-    ax1.legend(loc="upper right", fontsize=10.5, frameon=False)
-    _style_ax(ax1)
-
-    # 右：STFT 双轨演化（2fm1 载波凹陷 vs 2000~2500 Hz 冲击带突出）
-    pad_s = 0.030
-    tr, ar, _, _ = load_simulation_csv(MISSING_CSV, "RP2_A2", 0.0, None)
-    tu = np.arange(pad_s, min(SIM_TRIM_END_S + 0.0015, float(tr[-1])), 1.0 / SIM_FS_TARGET)
-    xu = np.interp(tu, tr, ar)
-    xu -= float(np.mean(xu[tu >= SIM_TRIM_START_S]))
-    f_s, t_s, Z = stft(xu, fs=SIM_FS_TARGET, window="hann", nperseg=256, noverlap=240, nfft=512, boundary="zeros")
-    t_s = pad_s + t_s
-    mk = (t_s >= SIM_TRIM_START_S) & (t_s <= 0.638)
-    t_s, amp_s = t_s[mk], np.abs(Z[:, mk]) * 2.0
-
-    b_2fm1 = np.max(amp_s[(f_s >= 1640) & (f_s <= 1840)], axis=0)
-    b_imp = np.max(amp_s[(f_s >= 2000) & (f_s <= 2500)], axis=0)
-
-    l1 = ax2.plot(t_s, b_2fm1, color="#7C3AED", linewidth=1.7, label="2fm1 啮合载波带 [左轴：脱啮凹陷]")
-    ax2.set_ylim(0, 105)
-    ax2.set_xlim(SIM_TRIM_START_S, 0.638)
-    ax2.set_xticks(np.arange(0.05, 0.641, 0.10))
-    ax2.set_xlabel("时间 (s)", fontsize=12)
-    ax2.set_ylabel(r"$2f_{m1}$ 载波幅值 ($\mathrm{m/s^2}$)", fontsize=12, color="#6D28D9")
-    ax2.set_title("STFT 双轨演化：载波凹陷 vs 宽频冲击突出", fontsize=13, fontweight="bold")
-    _style_ax(ax2)
-
-    ax2_r = ax2.twinx()
-    l2 = ax2_r.plot(t_s, b_imp, color=C_M, linewidth=1.6, label="2000~2500 Hz 冲击带 [右轴：碰撞突出]")
-    ax2_r.set_ylim(0, 10.5)
-    ax2_r.set_ylabel(r"冲击带幅值 ($\mathrm{m/s^2}$)", fontsize=12, color="#B91C1C")
-    ax2_r.spines["top"].set_visible(False)
-    ax2.legend(l1 + l2, [x.get_label() for x in (l1 + l2)], loc="upper right", fontsize=9.6, frameon=False)
-
-    fig.tight_layout()
-    fig.savefig(OUT_DIR / "PPT_04_包络谱与STFT载波凹陷机理.png", bbox_inches="tight")
-    plt.close(fig)
-
-
-def fig4_envelope_dedicated() -> None:
-    """极简图 4（P6 专用）：2000~2500 Hz 优选带包络时域脉冲串（5 周期）+ 0~60 Hz 包络谱同轴对比。"""
-    nyq = 0.5 * SIM_FS_TARGET
-    b, a = butter(4, [2000.0 / nyq, 2500.0 / nyq], btype="bandpass")
-    nfft = 32768
-
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14.0, 4.7))
-
-    # 左：缺齿 RP2_A2 滤波包络线（清晰呈现 5 次针状脉冲）
-    for fn, col, lbl, lw, alp in [
-        (HEALTHY_CSV, C_H, "健康基准包络", 1.2, 0.75),
-        (MISSING_CSV, C_M, "缺齿故障包络 (5 次周期尖峰)", 1.5, 0.95),
-    ]:
-        tr, ar, _, _ = load_simulation_csv(fn, "RP2_A2", 0.0, None)
-        tp = np.arange(0.032, min(0.6495, float(tr[-1])), 1.0 / SIM_FS_TARGET)
-        xp = np.interp(tp, tr, ar)
-        st = (tp >= SIM_TRIM_START_S) & (tp <= SIM_TRIM_END_S - 0.003)
-        xp -= float(np.mean(xp[st]))
-        xf = filtfilt(b, a, xp)[st]
-        t_st = tp[st]
-        env = np.abs(hilbert(xf))
-        ax1.plot(t_st, env, color=col, linewidth=lw, alpha=alp, label=lbl)
-
-        env0 = env - float(np.mean(env))
-        win = np.hanning(len(env0))
-        ea = np.abs(np.fft.rfft(env0 * win, n=nfft)) * (2.0 / np.sum(win))
-        ef = np.fft.rfftfreq(nfft, 1.0 / SIM_FS_TARGET)
-        m60 = ef <= 60.0
-        ax2.plot(ef[m60], ea[m60], color=col, linewidth=lw + 0.1, label=lbl.replace("包络 (5 次周期尖峰)", "").replace("包络", ""))
-
-    for i, tc in enumerate(SIM_IMPACT_CENTERS):
-        ax1.axvline(tc, color="#D97706", linestyle=":", linewidth=0.95, alpha=0.7)
-        ax1.text(tc + 0.005, 25.0, f"#{i+1}", color="#B45309", fontsize=9.8, fontweight="bold")
-    ax1.set_xlim(SIM_TRIM_START_S, SIM_TRIM_END_S - 0.003)
-    ax1.set_xticks(np.arange(0.05, 0.651, 0.10))
-    ax1.set_ylim(0, 35)
-    ax1.set_xlabel("时间 (s)", fontsize=12)
-    ax1.set_ylabel(r"包络幅值 ($\mathrm{m/s^2}$)", fontsize=12)
-    ax1.set_title("2000~2500 Hz 优选带包络波形（滤波峭度 51.9）", fontsize=13, fontweight="bold")
-    ax1.legend(loc="upper center", ncol=2, fontsize=10, frameon=False)
-    _style_ax(ax1)
-
-    for k in range(1, 7):
-        ax2.axvline(k * F_MID, color="#94A3B8", linestyle="--", linewidth=0.9)
-        ax2.text(k * F_MID + 0.4, 1.05, f"{k}x", color="#475569", fontsize=9.5, fontweight="bold")
-    ax2.set_xlim(0, 60)
-    ax2.set_ylim(0, 1.32)
-    ax2.set_xlabel("包络频率 (Hz)", fontsize=12)
-    ax2.set_ylabel(r"包络谱幅值 ($\mathrm{m/s^2}$)", fontsize=12)
-    ax2.set_title("0~60 Hz 包络谱（9.16 Hz SNR：1.67 → 18.07）", fontsize=13, fontweight="bold")
-    ax2.legend(loc="upper center", ncol=2, fontsize=10.5, frameon=False)
-    _style_ax(ax2)
-
-    fig.tight_layout()
-    fig.savefig(OUT_DIR / "PPT_04_优选带包络滤波与包络谱.png", bbox_inches="tight")
-    plt.close(fig)
-
-
 def fig5_stft_dedicated() -> None:
-    """极简图 5（P7 专用）：缺齿 RP2_A2 稳态 STFT 时频图 + 2fm1 载波凹陷 / 冲击带突出双轨联动。"""
+    """极简图 5（P8 专用）：缺齿 RP2_A2 稳态 STFT 时频图 + 2fm1 载波凹陷 / 冲击带突出双轨联动。"""
     pad_s = 0.030
     tr, ar, _, _ = load_simulation_csv(MISSING_CSV, "RP2_A2", 0.0, None)
     tu = np.arange(pad_s, min(SIM_TRIM_END_S + 0.0015, float(tr[-1])), 1.0 / SIM_FS_TARGET)
@@ -388,8 +264,6 @@ def main() -> None:
     fig1_steady_wave_and_metrics()
     fig2_local_contact_vs_vibration()
     fig3_spectrum_and_sideband()
-    fig4_envelope_and_stft_mechanism()
-    fig4_envelope_dedicated()
     fig5_stft_dedicated()
     print("已生成全部极简 PPT 配图至:", OUT_DIR)
 

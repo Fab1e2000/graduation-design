@@ -27,6 +27,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from 数据读取模块 import (
+    configure_plot_style,
     HEALTH_CASES,
     MEASURED_DATA_DIR as RESULT_DATA_DIR,
     MEASURED_GRAPH_DIR as RESULT_GRAPH_DIR,
@@ -36,9 +37,7 @@ from 数据读取模块 import (
 )
 
 # 统一中文字体与科研绘图风格
-plt.rcParams["font.sans-serif"] = ["Hiragino Sans GB", "PingFang HK", "STHeiti", "Arial Unicode MS"]
-plt.rcParams["axes.unicode_minus"] = False
-plt.rcParams["figure.dpi"] = 150
+configure_plot_style(plt, dpi=150)
 
 
 def segment_stats(acc_zero: np.ndarray, fs: float, win_s: float = 1.0) -> tuple[np.ndarray, np.ndarray]:

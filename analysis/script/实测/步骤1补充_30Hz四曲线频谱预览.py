@@ -21,14 +21,15 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from 数据读取模块 import (
+    configure_plot_style,
     MEASURED_GRAPH_DIR as RESULT_GRAPH_DIR,
     load_health_case,
-    load_simulation_csv,
+    SIM_TRIM_START_S,
+    SIM_TRIM_END_S,
+    load_simulation_steady_uniform,
 )
 
-plt.rcParams["font.sans-serif"] = ["Hiragino Sans GB", "PingFang HK", "STHeiti", "Arial Unicode MS"]
-plt.rcParams["axes.unicode_minus"] = False
-plt.rcParams["figure.dpi"] = 150
+configure_plot_style(plt, dpi=150)
 
 
 def compute_fft_amp(x: np.ndarray, fs: float) -> tuple[np.ndarray, np.ndarray]:
@@ -42,11 +43,11 @@ def compute_fft_amp(x: np.ndarray, fs: float) -> tuple[np.ndarray, np.ndarray]:
     return freqs, spec
 
 
-def load_sim_uniform(column: str = "RP2_A2", trim_start_s: float = 0.05, fs_target: float = 12800.0):
+def load_sim_uniform(column: str = "RP2_A2", trim_start_s: float = SIM_TRIM_START_S, fs_target: float = 12800.0):
     """读取仿真稳态段，并线性重采样到严格等间隔 12800 Hz。"""
-    t, acc, _, _ = load_simulation_csv(column=column, trim_start_s=trim_start_s)
-    t_uni = np.arange(t[0], t[-1], 1.0 / fs_target)
-    acc_uni = np.interp(t_uni, t, acc)
+    t_uni, acc_uni = load_simulation_steady_uniform(
+        column=column, trim_start_s=trim_start_s, trim_end_s=SIM_TRIM_END_S, fs_target=fs_target
+    )
     return t_uni, acc_uni, fs_target
 
 
@@ -120,7 +121,7 @@ def plot_four_spectra(fmax: float, xticks_step: float, out_path: Path, title_suf
     pks_sim = top_peaks(f_sim[m_sim], a_sim[m_sim], fmin=5.0, fmax=fmax, k=3)
     pk_sim_str = " | ".join([f"{fp:.1f} Hz" for fp, _ in pks_sim])
     ax_s.set_title(
-        f"仿真 · Abaqus 健康基准（30 Hz，RP2_A2 稳态段 0.05~0.50 s）    [前3主峰: {pk_sim_str}]",
+        f"仿真 · Abaqus 健康基准（30 Hz，RP2_A2 稳态段 {SIM_TRIM_START_S:g}~{SIM_TRIM_END_S:g} s）    [前3主峰: {pk_sim_str}]",
         fontsize=10.2,
         fontweight="bold",
     )

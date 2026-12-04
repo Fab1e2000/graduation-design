@@ -1,7 +1,7 @@
 """
 仿真步骤 5（健康基准）：全奈奎斯特带宽（0~6400 Hz）STFT 时频分析与平稳性验证
 关键改进：
-  1. 截取 0 ~ 0.498 s 剔除 t=0.500 s 单点降采样边界伪影对末尾滑窗的污染
+  1. 在含前后保护段的信号上计算 STFT，再取 0.05～0.648 s 的稳态窗口
   2. 频率显示上限拓展至完整奈奎斯特带宽 0 ~ 6400 Hz（覆盖 1fm1~7fm1 及 4~6 kHz 高频模态带）
   3. 严格锁定健康与缺齿同通道完全一致的 dB 色标上限与 48 dB 动态范围
   4. 图 2 同时追踪 2fm1 稳态载波带（1740±100 Hz）与啮合间冲击带（2000~2500 Hz）瞬时幅值，与步骤 4 形成联动
@@ -137,7 +137,7 @@ def main() -> None:
     csv_path = RESULT_DATA_DIR / "仿真步骤5_健康时频平稳性基线表.csv"
     df.to_csv(csv_path, index=False, encoding="utf-8-sig")
 
-    # === 图 1：四通道 2x2 STFT 时频图（0~0.498 s，0~6400 Hz，与缺齿同色标） ===
+    # === 图 1：四通道 2x2 STFT 时频图（0.05~0.648 s，0~6400 Hz，与缺齿同色标） ===
     fig, axes = plt.subplots(2, 2, figsize=(13.6, 8.8), sharex=True, sharey=True)
     for idx, (col, desc) in enumerate(CHANNELS):
         r, c = divmod(idx, 2)

@@ -134,7 +134,7 @@ def main() -> None:
     csv_path = RESULT_DATA_DIR / "仿真步骤4_缺齿包络特征表.csv"
     df.to_csv(csv_path, index=False, encoding="utf-8-sig")
 
-    # === 图 1：主力通道 RP2_A2 缺齿包络解调三步演示（全稳态段展示 4 次周期冲击簇） ===
+    # === 图 1：主力通道 RP2_A2 缺齿包络解调三步演示（全稳态段展示 5 次周期冲击簇） ===
     t, x_filt, env, filt_kurt, f_env, a_env, _, _ = results["RP2_A2"]
 
     fig, axes = plt.subplots(2, 1, figsize=(12.2, 6.8))
@@ -169,7 +169,8 @@ def main() -> None:
         axes[1].axvline(fx, color="#1f77b4", linestyle="--", linewidth=1.0, alpha=0.8, label=lbl)
         axes[1].text(fx + 0.35, 1.07, f"{k}x={fx:.1f}", color="#1f77b4", fontsize=7.9, va="bottom")
     axes[1].axvline(F_IN, color="#2ca02c", linestyle=":", linewidth=1.1, alpha=0.85, label="输入轴转频 30.0 Hz")
-    axes[1].set_title("③ 缺齿包络谱（0 ~ 60 Hz，与健康同纵轴）——浮现教科书式 1x~6x 等距梳状冲击谱（峰噪比 9.29）", fontsize=10.8, fontweight="bold")
+    rp2_snr = df.loc[df["通道"] == "RP2_A2", "9.16Hz峰噪比"].iloc[0]
+    axes[1].set_title(f"③ RP2_A2 缺齿包络谱（0 ~ 60 Hz），9.16 Hz 峰噪比 {rp2_snr:.2f}", fontsize=10.8, fontweight="bold")
     axes[1].set_xlabel("包络频率 (Hz)", fontsize=9.5)
     axes[1].set_ylabel(r"包络幅值 ($\mathrm{m/s^2}$)", fontsize=9.5)
     axes[1].set_xlim(0, 60.0)

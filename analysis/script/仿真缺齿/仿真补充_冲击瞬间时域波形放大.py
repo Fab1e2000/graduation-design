@@ -1,12 +1,12 @@
 """
-缺齿仿真（v2）：冲击瞬间局部时域波形放大与健康基准对照
+缺齿仿真（v3）：冲击瞬间局部时域波形放大与健康基准对照
 
 产出（保存至 analysis/result/graphs/仿真缺齿/）：
   1. 仿真缺齿_冲击瞬间_图1_典型单次冲击四通道时域放大.png
      - 聚焦第 3 次冲击瞬间（t ≈ 0.3613 s，窗口 0.353 ~ 0.375 s，共 22 ms）
      - 四通道同窗叠加健康基准（蓝）与缺齿故障（红），清晰展示“正常啮合 → 失齿卸荷 → 碰撞冲击 → 阻尼衰减”全过程
-  2. 仿真缺齿_冲击瞬间_图2_四次周期性冲击局部细节对比.png
-     - 展示中间轴主力通道 RP2_A1 / RP2_A2 在 0.5 s 内全部 4 次周期性缺齿冲击（间距 T_mid ≈ 0.1092 s）
+  2. 仿真缺齿_冲击瞬间_图2_五次周期性冲击局部细节对比.png
+     - 展示中间轴主力通道 RP2_A1 / RP2_A2 在 0.65 s 内全部 5 次周期性缺齿冲击（间距 T_mid ≈ 0.1092 s）
 """
 
 from __future__ import annotations
@@ -102,7 +102,7 @@ def plot_single_impact_4ch(data: dict) -> Path:
             ax.axvline(k * TM1_MS, color="#94A3B8", linestyle=":", linewidth=0.65, alpha=0.55, zorder=1)
 
         # 绘制健康与缺齿波形
-        ax.plot(th_ms, ah_w, color=C_HEALTHY, linewidth=1.15, alpha=0.78, label="健康基准 (v2)", zorder=2)
+        ax.plot(th_ms, ah_w, color=C_HEALTHY, linewidth=1.15, alpha=0.78, label="健康基准 (v3)", zorder=2)
         ax.plot(tm_ms, am_w, color=C_MISSING, linewidth=1.35, alpha=0.95, label="缺齿故障 (SS1.5-95 单齿全缺)", zorder=3)
 
         # 标注冲击峰值点
@@ -139,7 +139,7 @@ def plot_single_impact_4ch(data: dict) -> Path:
     )
 
     fig.suptitle(
-        "缺齿仿真（v2）第 3 次冲击瞬间四通道时域波形放大对照（健康 vs 缺齿）",
+        "缺齿仿真（v3）第 3 次冲击瞬间四通道时域波形放大对照（健康 vs 缺齿）",
         fontsize=13.5,
         fontweight="bold",
         y=0.992,
@@ -152,7 +152,7 @@ def plot_single_impact_4ch(data: dict) -> Path:
     return out_path
 
 
-def plot_all_four_impacts_rp2(data: dict) -> Path:
+def plot_all_impacts_rp2(data: dict) -> Path:
     """图 2：中间轴 RP2_A2 与 RP2_A1 全部 5 次周期性冲击瞬间细节对照。"""
     win_half_ms = 9.0  # 每窗共 18 ms（-9 ~ +9 ms）
     n_imp = len(IMPACT_CENTERS)
@@ -219,7 +219,7 @@ def plot_all_four_impacts_rp2(data: dict) -> Path:
     )
     fig.tight_layout()
 
-    out_path = RESULT_GRAPH_DIR / "仿真缺齿_冲击瞬间_图2_四次周期性冲击局部细节对比.png"
+    out_path = RESULT_GRAPH_DIR / "仿真缺齿_冲击瞬间_图2_五次周期性冲击局部细节对比.png"
     fig.savefig(out_path, bbox_inches="tight")
     plt.close(fig)
     return out_path
@@ -230,7 +230,7 @@ def main() -> None:
     data = {col: load_pair(col) for col, _ in CHANNELS}
 
     g1 = plot_single_impact_4ch(data)
-    g2 = plot_all_four_impacts_rp2(data)
+    g2 = plot_all_impacts_rp2(data)
     print("已生成冲击瞬间时域图:")
     print(" -", g1)
     print(" -", g2)

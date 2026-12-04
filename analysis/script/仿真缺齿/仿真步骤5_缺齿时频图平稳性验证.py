@@ -1,7 +1,7 @@
 """
 仿真步骤 5（缺齿故障）：全奈奎斯特带宽（0~6400 Hz）STFT 时频分析与周期冲击演化
 与健康基线脚本（仿真步骤5_时频图平稳性验证.py）严格共享相同参数、相同 dB 色标与相同双轴量程：
-  - 图 1 清晰展现 0.143 / 0.252 / 0.361 / 0.471 s 四条贯穿宽频带的竖向冲击亮条
+  - 图 1 清晰展现 0.143 / 0.252 / 0.361 / 0.471 / 0.580 s 五条贯穿宽频带的竖向冲击亮条
   - 图 2 双轨曲线同步揭示“失齿瞬间 2fm1 载波凹陷振荡 + 2000~2500 Hz 冲击带脉冲飙升 6 倍”的物理联动
 
 产出：
@@ -134,7 +134,7 @@ def main() -> None:
     csv_path = RESULT_DATA_DIR / "仿真步骤5_缺齿时频平稳性特征表.csv"
     df.to_csv(csv_path, index=False, encoding="utf-8-sig")
 
-    # === 图 1：四通道 2x2 STFT 时频图（0~0.498 s，0~6400 Hz，与健康同色标） ===
+    # === 图 1：四通道 2x2 STFT 时频图（0.05~0.648 s，0~6400 Hz，与健康同色标） ===
     fig, axes = plt.subplots(2, 2, figsize=(13.6, 8.8), sharex=True, sharey=True)
     for idx, (col, desc) in enumerate(CHANNELS):
         r, c = divmod(idx, 2)

@@ -203,7 +203,7 @@ def load_simulation_steady_uniform(
 ) -> Tuple[np.ndarray, np.ndarray]:
     """
     读取仿真数据，在首尾双截断区间 [trim_start_s, trim_end_s] 上线性插值重采样至严格等间隔 fs_target。
-    先加载排除 t=0.500 s 单点失真的全时段信号再插值，确保区间端点精确覆盖。
+    先读取全时段信号，再按指定的稳态窗口插值。
     """
     t_raw, acc_raw, _, _ = load_simulation_csv(
         filename=filename,

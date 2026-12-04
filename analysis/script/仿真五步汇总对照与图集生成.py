@@ -1,12 +1,12 @@
 """
-仿真五步汇总对照与打印版图集生成脚本（v2 修复正式版）
+仿真五步汇总对照与打印版图集生成脚本（v3，第一级齿轮副）
 
 功能与产出：
   1. 汇总健康与缺齿五步 CSV 表，生成全景定量变化率总表：
      analysis/result/data/仿真五步_健康vs缺齿核心特征对比总表.csv
   2. 生成主力通道 RP2_A2 与四通道无量纲指标“健康 vs 缺齿”同图同轴叠绘总览图：
      analysis/result/graphs/仿真五步_健康vs缺齿四维特征同轴叠绘总览.png
-  3. 生成跨平台内嵌中文字体（TrueType Type 42，杜绝 Windows/macOS 乱码）的 A4 打印版对照图集 PDF（共 14 页）：
+  3. 生成跨平台内嵌中文字体（TrueType Type 42，杜绝 Windows/macOS 乱码）的 A4 打印版对照图集 PDF（含局部接触力时共 15 页）：
      analysis/result/仿真健康与缺齿五步分析图集_打印版.pdf
 """
 
@@ -141,9 +141,9 @@ def build_four_panel_overlay() -> Path:
             ax.text(bar.get_x() + bar.get_width() / 2, h + 0.14, f"{h:.2f}×", ha="center", va="bottom", fontsize=7.8)
     ax.set_xticks(x_pos)
     ax.set_xticklabels(["RP1_X\n(输入径向)", "RP1_Y\n(输入切向)", "RP2_X\n(中间径向)", "RP2_Y\n(中间切向)"], fontsize=9.2)
-    ax.set_ylim(0, 9.8)
+    ax.set_ylim(0, 1.30 * max(r_crest + r_kurt + r_env_snr))
     ax.set_ylabel("故障敏感倍数（缺齿 / 健康）", fontsize=9.5)
-    ax.set_title("① 四通道指标敏感度对比：优选带包络解调实现全通道 ~6~7× 稳定放大", fontsize=10.5, fontweight="bold")
+    ax.set_title("① 四通道时域指标与 9.16 Hz 包络峰噪比的缺齿 / 健康倍数", fontsize=10.5, fontweight="bold")
     ax.legend(loc="upper right", ncol=2, fontsize=8.0)
     ax.grid(True, axis="y", alpha=0.25)
 
@@ -151,8 +151,8 @@ def build_four_panel_overlay() -> Path:
     ax = axes[0, 1]
     nfft = 32768
     for fn, col_c, lbl, lw, alp in [
-        (HEALTHY_CSV, C_HEALTHY, "健康基准 (边频比 0.65%)", 1.2, 0.82),
-        (MISSING_CSV, C_MISSING, "缺齿故障 (边频比 4.88%，7.5×)", 1.35, 0.92),
+        (HEALTHY_CSV, C_HEALTHY, "健康基准", 1.2, 0.82),
+        (MISSING_CSV, C_MISSING, "缺齿故障", 1.35, 0.92),
     ]:
         _, x = load_simulation_steady_uniform(fn, "RP2_A2")
         win = np.hanning(len(x))
@@ -164,7 +164,7 @@ def build_four_panel_overlay() -> Path:
         ax.axvline(1740.0 + k * F_MID, color="#64748b", linestyle=":", linewidth=0.85, alpha=0.65)
     ax.set_xlim(1690.0, 1790.0)
     ax.set_ylim(0, 22.0)  # 局部放大边频底座区域（截断 80 m/s² 主峰顶部以便看清 0~10 m/s² 边频跃升）
-    ax.text(1741.2, 20.2, "↑ 2fm1 主峰顶至 79.7 / 75.7 m/s²\n（纵轴放大至 0~22 以凸显边频簇）", fontsize=7.8, color="#334155", va="top")
+    ax.text(1741.2, 20.2, "↑ 2fm1 主峰超出显示范围\n纵轴放大以显示两侧边频", fontsize=7.8, color="#334155", va="top")
     ax.set_xlabel("频率 (Hz)（竖虚线 = 1740 ± k×9.16 Hz）", fontsize=9.2)
     ax.set_ylabel(r"幅值 ($\mathrm{m/s^2}$)", fontsize=9.5)
     ax.set_title("② 步骤 3 同轴叠绘：RP2_A2 在 2fm1 两侧浮现不对称 AM+FM 边频簇", fontsize=10.5, fontweight="bold")
@@ -234,7 +234,7 @@ def build_four_panel_overlay() -> Path:
     ax.legend(loc="upper right", fontsize=8.1)
     ax.grid(True, alpha=0.25)
 
-    fig.suptitle("第一级齿轮副健康 vs 缺齿仿真（v2）：五步流程四维核心特征同轴叠绘总览", fontsize=13.5, fontweight="bold", y=0.992)
+    fig.suptitle("第一级齿轮副 v3 健康与缺齿的五步分析对照", fontsize=13.5, fontweight="bold", y=0.992)
     fig.tight_layout()
     out_png = RESULT_GRAPH_DIR / "仿真五步_健康vs缺齿四维特征同轴叠绘总览.png"
     fig.savefig(out_png, bbox_inches="tight")
@@ -264,21 +264,29 @@ def _place_image_in_box(fig, img_path: Path, box: tuple[float, float, float, flo
         fig.text(box[0], box[1] + box[3] + 0.004, tag_text, fontsize=9.2, fontweight="bold", color=tag_color, va="bottom")
 
 
-def build_print_pdf(overlay_png: Path) -> Path:
-    """生成内嵌字体的 14 页 A4 竖版打印对照图集 PDF。"""
+def build_print_pdf(overlay_png: Path, comparison: pd.DataFrame | None = None) -> Path:
+    """生成带中文字体的打印图集，以本次五步总表标注末页指标。"""
+    if comparison is None:
+        comparison = build_master_comparison_csv()
+    rp2 = comparison.loc[comparison["通道"] == "RP2_A2"].set_index("特征指标")
+
+    def pair(metric: str, digits: int = 2) -> str:
+        row = rp2.loc[metric]
+        return f"{row['健康基准']:.{digits}f} → {row['缺齿故障']:.{digits}f}"
+
     out_pdf = PROJECT_ROOT / "analysis" / "result" / "仿真健康与缺齿五步分析图集_打印版.pdf"
     a4_size = (8.27, 11.69)  # A4 英寸尺寸
 
     paired_pages = [
         ("模型对照   第一级齿轮副有限元模型", SIM_HEALTHY_GRAPH_DIR / "健康仿真.png", SIM_MISSING_GRAPH_DIR / "缺齿仿真.png"),
-        ("步骤 1 · 图 1   四通道全时段时域波形（0.05~0.498 s 双端截断）", SIM_HEALTHY_GRAPH_DIR / "仿真步骤1_图1_四通道全时段波形与启动段剔除.png", SIM_MISSING_GRAPH_DIR / "仿真步骤1_缺齿_图1_四通道全时段波形与启动段剔除.png"),
+        ("步骤 1 · 图 1   四通道全时段时域波形（稳态段 0.05~0.648 s）", SIM_HEALTHY_GRAPH_DIR / "仿真步骤1_图1_四通道全时段波形与启动段剔除.png", SIM_MISSING_GRAPH_DIR / "仿真步骤1_缺齿_图1_四通道全时段波形与启动段剔除.png"),
         ("步骤 1 · 图 2   时间步长检查与稳态局部啮合周期", SIM_HEALTHY_GRAPH_DIR / "仿真步骤1_图2_时间步长检查与啮合周期细节.png", SIM_MISSING_GRAPH_DIR / "仿真步骤1_缺齿_图2_时间步长检查与啮合周期细节.png"),
         ("步骤 2 · 图 1   四通道时域统计特征（健康与缺齿统一纵轴）", SIM_HEALTHY_GRAPH_DIR / "仿真步骤2_图1_四通道有量纲与无量纲指标对比.png", SIM_MISSING_GRAPH_DIR / "仿真步骤2_缺齿_图1_四通道有量纲与无量纲指标对比.png"),
         ("步骤 2 · 图 2   标准化加速度概率分布与峭度重尾对照", SIM_HEALTHY_GRAPH_DIR / "仿真步骤2_图2_加速度概率分布与峭度直觉.png", SIM_MISSING_GRAPH_DIR / "仿真步骤2_缺齿_图2_加速度概率分布与峭度直觉.png"),
         ("步骤 3 · 图 1   四通道全奈奎斯特频谱（0 ~ 6400 Hz + 模态标定）", SIM_HEALTHY_GRAPH_DIR / "仿真步骤3_图1_四通道全频谱_0至6400Hz.png", SIM_MISSING_GRAPH_DIR / "仿真步骤3_缺齿_图1_四通道全频谱_0至6400Hz.png"),
         ("步骤 3 · 图 2   啮合基频与二倍频边频带放大（同纵轴对照）", SIM_HEALTHY_GRAPH_DIR / "仿真步骤3_图2_啮合频率边频带基线放大.png", SIM_MISSING_GRAPH_DIR / "仿真步骤3_缺齿_图2_啮合频率边频带放大.png"),
         ("步骤 4 · 图 1   RP2_A2 谱峭度优选带（2000~2500 Hz）包络解调过程", SIM_HEALTHY_GRAPH_DIR / "仿真步骤4_图1_包络解调过程演示_RP2_A2.png", SIM_MISSING_GRAPH_DIR / "仿真步骤4_缺齿_图1_包络解调过程演示_RP2_A2.png"),
-        ("步骤 4 · 图 2   四通道希尔伯特包络谱（0 ~ 60 Hz，SNR 1.3~1.6 vs 9.0~9.5）", SIM_HEALTHY_GRAPH_DIR / "仿真步骤4_图2_四通道健康包络谱基线_0至60Hz.png", SIM_MISSING_GRAPH_DIR / "仿真步骤4_缺齿_图2_四通道缺齿包络谱_0至60Hz.png"),
+        ("步骤 4 · 图 2   四通道希尔伯特包络谱（0 ~ 60 Hz）", SIM_HEALTHY_GRAPH_DIR / "仿真步骤4_图2_四通道健康包络谱基线_0至60Hz.png", SIM_MISSING_GRAPH_DIR / "仿真步骤4_缺齿_图2_四通道缺齿包络谱_0至60Hz.png"),
         ("步骤 5 · 图 1   四通道 STFT 时频图（0 ~ 6400 Hz，统一色标）", SIM_HEALTHY_GRAPH_DIR / "仿真步骤5_图1_四通道STFT时频图_0至6400Hz.png", SIM_MISSING_GRAPH_DIR / "仿真步骤5_缺齿_图1_四通道STFT时频图_0至6400Hz.png"),
         ("步骤 5 · 图 2   RP2_A2 时频图与双频带瞬时幅值联动演化", SIM_HEALTHY_GRAPH_DIR / "仿真步骤5_图2_主力通道RP2_A2时频与能量演化.png", SIM_MISSING_GRAPH_DIR / "仿真步骤5_缺齿_图2_主力通道RP2_A2时频与能量演化.png"),
     ]
@@ -316,11 +324,10 @@ def build_print_pdf(overlay_png: Path) -> Path:
 
         # 核心修复说明框
         summary_text = (
-            "本版五步流程关键精修要点：\n"
-            "  1. 首尾双截断 [0.05, 0.498] s：消除 t=0.500 s 单点降采样边界伪影，使步骤 1 与步骤 2 稳态峰值 100% 对齐；\n"
-            "  2. 奈奎斯特全带宽 0~6400 Hz + 零填充 FFT：补全 RP1_A2 第一主峰 5fm1=4350 Hz (394.5 m/s²)，消除栅栏误差；\n"
-            "  3. 谱峭度优选解调带 2000~2500 Hz：避开 2fm1 强稳态载波后，RP2 滤波峭度达 42.4~50.2，全通道峰噪比达 9.04~9.45；\n"
-            "  4. 全图集同尺对照：步骤 1~5 健康与缺齿所有对应图严格锁定相同纵轴量程与相同 STFT 色标，直视即可判读涨跌。"
+            f"v3 分析窗口为 {SIM_TRIM_START_S:.2f}～{SIM_TRIM_END_S:.3f} s，共覆盖 {len(SIM_IMPACT_CENTERS)} 次缺齿冲击。\n"
+            "四通道加速度以 12800 Hz 采样。频谱覆盖 0～6400 Hz，并标出 870 Hz 啮合频率及其倍频。\n"
+            "包络分析在 2000～2500 Hz 带通后解调，使用 0.050～0.645 s 的信号避开滤波边缘。\n"
+            "局部齿面接触力与轴心加速度共用时间轴，可检查脱啮和重新啮合时的响应。"
         )
         fig.text(
             0.06, 0.275, summary_text,
@@ -337,14 +344,14 @@ def build_print_pdf(overlay_png: Path) -> Path:
         for idx, (ptitle, img_h, img_m) in enumerate(paired_pages, start=2):
             fig = plt.figure(figsize=a4_size, facecolor="white")
             _draw_header_and_notes(fig, ptitle, idx, total_pages, note_top=0.125)
-            _place_image_in_box(fig, img_h, (0.055, 0.540, 0.890, 0.375), "健康基准（Healthy v2）", C_HEALTHY)
-            _place_image_in_box(fig, img_m, (0.055, 0.140, 0.890, 0.375), "缺齿故障（Missing Tooth #15 v2）", C_MISSING)
+            _place_image_in_box(fig, img_h, (0.055, 0.540, 0.890, 0.375), ("健康模型几何示意" if idx == 2 else "健康基准（v3）"), C_HEALTHY)
+            _place_image_in_box(fig, img_m, (0.055, 0.140, 0.890, 0.375), ("第 15 号齿全缺模型几何示意" if idx == 2 else "缺齿故障（第 15 号齿，v3）"), C_MISSING)
             pdf.savefig(fig, dpi=200)
             plt.close(fig)
 
         # === 第 13 页：冲击瞬间时域波形放大两图汇总 ===
         fig = plt.figure(figsize=a4_size, facecolor="white")
-        _draw_header_and_notes(fig, "补充 · 冲击瞬间   典型单次冲击四通道放大与四次周期性冲击细节", 13, total_pages, note_top=0.125)
+        _draw_header_and_notes(fig, "补充 · 冲击瞬间   典型冲击四通道放大与五次周期性冲击对照", 13, total_pages, note_top=0.125)
         _place_image_in_box(
             fig,
             SIM_MISSING_GRAPH_DIR / "仿真缺齿_冲击瞬间_图1_典型单次冲击四通道时域放大.png",
@@ -354,9 +361,9 @@ def build_print_pdf(overlay_png: Path) -> Path:
         )
         _place_image_in_box(
             fig,
-            SIM_MISSING_GRAPH_DIR / "仿真缺齿_冲击瞬间_图2_四次周期性冲击局部细节对比.png",
+            SIM_MISSING_GRAPH_DIR / "仿真缺齿_冲击瞬间_图2_五次周期性冲击局部细节对比.png",
             (0.055, 0.140, 0.890, 0.350),
-            "图 2：中间轴 RP2 全部 4 次周期性冲击瞬间细节对照（ΔT ≈ 0.1092 s）",
+            "图 2：中间轴 RP2 全部 5 次周期性冲击瞬间细节对照（ΔT ≈ 0.1092 s）",
             "#991b1b",
         )
         pdf.savefig(fig, dpi=200)
@@ -382,11 +389,11 @@ def build_print_pdf(overlay_png: Path) -> Path:
         _draw_header_and_notes(fig, "五步总结总览   健康 vs 缺齿四维特征同轴叠绘与诊断结论", total_pages, total_pages, note_top=0.22)
         _place_image_in_box(fig, overlay_png, (0.050, 0.360, 0.900, 0.555), "主力通道 RP2_A2 及四通道故障敏感度同图叠绘", "#0f172a")
         concl_box = (
-            "主力通道 RP2_A2（中间轴 Y 向切向）五步核心诊断指标速查：\n"
-            "  • 时域：RMS 61.00 → 61.93 m/s² (+1.5%，全局能量被稀释)；稳态峰值 102.54 → 247.42 m/s² (2.41×)；峰值因子 1.68 → 4.00 (2.38×)\n"
-            "  • 频域：2fm1 (1740 Hz) 近共振主峰 79.65 → 75.72 m/s²；两侧 ±9.16n Hz 边频比 0.65% → 4.88% (7.5×，且呈左高右低 AM+FM 耦合特征)\n"
-            "  • 包络（2000~2500 Hz 优选带）：带通滤波峭度 2.78 → 50.19 (18.1×)；9.16 Hz 包络幅值 0.061 → 1.023 m/s² (16.8×)，峰噪比 1.63 → 9.29\n"
-            "  • 时频（STFT）：全频带能量波动 CV 1.27% → 4.82%；2000~2500 Hz 冲击带能量波动 CV 24.3% → 148.9%（呈现 4 条清晰宽频冲击竖条）"
+            "中间轴切向通道 RP2_A2（健康 → 缺齿）\n"
+            f"时域  RMS {pair('有效值RMS (m/s²)')} m/s²，稳态峰值 {pair('稳态峰值 (m/s²)')} m/s²。\n"
+            f"频域  1740 Hz 幅值 {pair('2fm1 (1740 Hz) 幅值 (m/s²)')} m/s²，二倍啮合频率边频比 {pair('2fm1 边频比 (%)')} %。\n"
+            f"包络  2000～2500 Hz 滤波峭度 {pair('2000~2500 Hz 带通滤波峭度')}，9.16 Hz 峰噪比 {pair('9.16 Hz 真实峰噪比 SNR')}。\n"
+            f"时频  全频带波动 CV {pair('全频带稳态能量波动 CV (%)')} %，冲击带波动 CV {pair('2000~2500 Hz 冲击带能量波动 CV (%)')} %。"
         )
         fig.text(
             0.055, 0.335, concl_box,
@@ -401,9 +408,9 @@ def build_print_pdf(overlay_png: Path) -> Path:
 
 
 def main() -> None:
-    build_master_comparison_csv()
+    comparison = build_master_comparison_csv()
     overlay_png = build_four_panel_overlay()
-    build_print_pdf(overlay_png)
+    build_print_pdf(overlay_png, comparison)
 
 
 if __name__ == "__main__":
