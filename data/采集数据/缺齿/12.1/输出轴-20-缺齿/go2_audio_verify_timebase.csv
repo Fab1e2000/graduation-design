@@ -1,0 +1,12 @@
+Key,Value
+WavFile,go2_audio_verify.wav
+TxtFile,samples_full.txt
+FirstSampleTimestamp(s),1796119305.001280069
+LastSampleApproxTimestamp(s),1796119335.202210665
+SampleRate(Hz),12800
+ActualSampleRate(Hz),12799.605583
+TotalFrames,386560
+NumChannels,1
+ActiveChannels,2
+TimestampAnchorMode,approximate_host_time_after_driver_start
+TimestampFormula,FirstSampleTimestamp+SampleIndex/ActualSampleRate
