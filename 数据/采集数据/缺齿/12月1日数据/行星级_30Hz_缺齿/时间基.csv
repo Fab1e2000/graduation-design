@@ -1,0 +1,12 @@
+Key,Value
+WavFile,原始电压.wav
+TxtFile,采集文本.txt
+FirstSampleTimestamp(s),1796120051.902663231
+LastSampleApproxTimestamp(s),1796120112.004515171
+SampleRate(Hz),5120
+ActualSampleRate(Hz),5119.842233
+TotalFrames,307712
+NumChannels,1
+ActiveChannels,2
+TimestampAnchorMode,approximate_host_time_after_driver_start
+TimestampFormula,FirstSampleTimestamp+SampleIndex/ActualSampleRate
