@@ -14,3 +14,14 @@ __pycache__/
 分析/结果/图形/
 分析/结果/汇报配图/
 分析/结果/报告/*_草稿.pptx
+
+# 准静态 TVMS 中间结果；仅正式目录纳入 Git
+分析/结果/准静态/*
+!分析/结果/准静态/正式/
+!分析/结果/准静态/正式/**
+
+# Windows Abaqus/CAE 临时文件
+abaqus*.rpy*
+abaqus*.rec
+abaqus_acis.log
+TVMS_Phase_*.msg
