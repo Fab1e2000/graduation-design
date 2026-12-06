@@ -9,7 +9,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 $abaqus = "C:\SIMULIA\Commands\abaqus.bat"
-$exporter = Join-Path $RepoDir "源码\导出准静态啮合刚度.py"
+$exporter = Join-Path $RepoDir "源码\准静态TVMS\导出准静态啮合刚度.py"
 $manifestPath = Join-Path $Workdir "phase_manifest.csv"
 $resultDir = Join-Path $Workdir "results"
 $statusPath = Join-Path $Workdir "run_status.csv"
