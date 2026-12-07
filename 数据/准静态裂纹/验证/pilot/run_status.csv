@@ -1,0 +1,4 @@
+"job_name","phase_deg","exit_code","completed","note"
+"TVMS_S1_Crack_T15_020mm_P000","-12.4137931034483","0","True",""
+"TVMS_S1_Crack_T15_020mm_P001","0.0","0","True",""
+"TVMS_S1_Crack_T15_020mm_P002","12.4137931034483","0","True",""

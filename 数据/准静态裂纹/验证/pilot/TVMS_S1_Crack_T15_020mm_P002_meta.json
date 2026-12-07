@@ -1,0 +1,197 @@
+{
+  "job_name": "TVMS_S1_Crack_T15_020mm_P002",
+  "mode": "tvms_disp",
+  "phase_deg": 12.413793103448276,
+  "phase_rad": 0.21666156231653746,
+  "tooth_pitch_deg": 12.413793103448276,
+  "z1": 29,
+  "z2": 95,
+  "module_mm": 1.5,
+  "width_mm": 15.0,
+  "center_distance_mm": 93.0,
+  "load_torque_Nmm": 10000.0,
+  "tooth_size_mm": 0.2,
+  "root_size_mm": 0.3,
+  "body_size_mm": 2.75,
+  "crack_config": {
+    "tooth_idx": 15,
+    "depth_fraction": 0.5,
+    "angle_deg": 45.0,
+    "width_mm": 0.2,
+    "tip_radius_mm": 0.05,
+    "side": "cw_right_flank"
+  },
+  "crack_tip_radius_mm": 0.05,
+  "crack_geometry": {
+    "crack_tooth_idx": 15,
+    "crack_gear": "Gear_95",
+    "side": "cw_right_flank",
+    "side_definition": "global_plus_y_at_tooth_center_pi_local_minus_theta_root",
+    "depth_fraction": 0.5,
+    "depth_definition": "slot_axis_length_over_root_chord_thickness",
+    "root_thickness_chord_mm": 3.6702748261622617,
+    "slot_axis_length_mm": 1.8351374130811309,
+    "root_radius_mm": 69.375,
+    "base_radius_mm": 66.95309923099597,
+    "danger_section_start_deg_local": 1.5157894736842108,
+    "angle_deg_from_tooth_centerline": 45.0,
+    "slot_width_mm": 0.2,
+    "slot_tip_radius_mm": 0.05,
+    "through_width_2d": true,
+    "model_width_mm": 15.0,
+    "slot_polygon_local": [
+      [
+        -69.0418007086935,
+        6.492558229757545
+      ],
+      [
+        -69.173566245057,
+        6.34209945325434
+      ],
+      [
+        -67.79767690565471,
+        5.2036162037942875
+      ],
+      [
+        -67.80956391235341,
+        5.21908557382634
+      ],
+      [
+        -67.81462620292477,
+        5.237926368703803
+      ],
+      [
+        -67.81209308951908,
+        5.2572702481988145
+      ],
+      [
+        -67.80235021568964,
+        5.274172282010961
+      ],
+      [
+        -67.78688084565758,
+        5.286059288709663
+      ],
+      [
+        -67.76804005078012,
+        5.291121579281027
+      ],
+      [
+        -67.7486961712851,
+        5.288588465875341
+      ],
+      [
+        -67.73179413747296,
+        5.278845592045889
+      ]
+    ],
+    "start_point_local": [
+      -69.10768347687525,
+      6.417328841505943
+    ],
+    "tip_center_local": [
+      -67.76473552156384,
+      5.241230897920088
+    ]
+  },
+  "friction": 0.0,
+  "contact_method": "hard",
+  "contact_interaction": "general",
+  "contact_stiffness": 0.0,
+  "num_cpus": 4,
+  "rotation_range_rad": 0.001,
+  "output_intervals": 41,
+  "gear29": {
+    "elements": 4881,
+    "nodes": 5456,
+    "tooth_edges": 87,
+    "root_edges": 29,
+    "bore_edges": 1,
+    "crack_tip_edges": 0,
+    "crack_tip_radius_mm": 0.05,
+    "crack_geometry": null
+  },
+  "gear95": {
+    "elements": 26300,
+    "nodes": 28071,
+    "tooth_edges": 285,
+    "root_edges": 96,
+    "bore_edges": 1,
+    "crack_tip_edges": 9,
+    "crack_tip_radius_mm": 0.05,
+    "crack_geometry": {
+      "crack_tooth_idx": 15,
+      "crack_gear": "Gear_95",
+      "side": "cw_right_flank",
+      "side_definition": "global_plus_y_at_tooth_center_pi_local_minus_theta_root",
+      "depth_fraction": 0.5,
+      "depth_definition": "slot_axis_length_over_root_chord_thickness",
+      "root_thickness_chord_mm": 3.6702748261622617,
+      "slot_axis_length_mm": 1.8351374130811309,
+      "root_radius_mm": 69.375,
+      "base_radius_mm": 66.95309923099597,
+      "danger_section_start_deg_local": 1.5157894736842108,
+      "angle_deg_from_tooth_centerline": 45.0,
+      "slot_width_mm": 0.2,
+      "slot_tip_radius_mm": 0.05,
+      "through_width_2d": true,
+      "model_width_mm": 15.0,
+      "slot_polygon_local": [
+        [
+          -69.0418007086935,
+          6.492558229757545
+        ],
+        [
+          -69.173566245057,
+          6.34209945325434
+        ],
+        [
+          -67.79767690565471,
+          5.2036162037942875
+        ],
+        [
+          -67.80956391235341,
+          5.21908557382634
+        ],
+        [
+          -67.81462620292477,
+          5.237926368703803
+        ],
+        [
+          -67.81209308951908,
+          5.2572702481988145
+        ],
+        [
+          -67.80235021568964,
+          5.274172282010961
+        ],
+        [
+          -67.78688084565758,
+          5.286059288709663
+        ],
+        [
+          -67.76804005078012,
+          5.291121579281027
+        ],
+        [
+          -67.7486961712851,
+          5.288588465875341
+        ],
+        [
+          -67.73179413747296,
+          5.278845592045889
+        ]
+      ],
+      "start_point_local": [
+        -69.10768347687525,
+        6.417328841505943
+      ],
+      "tip_center_local": [
+        -67.76473552156384,
+        5.241230897920088
+      ]
+    }
+  },
+  "cae_path": "D:\\Dev\\abaSimu\\abaSimulation\\tvms_s1_crack_t15_020_pilot_v2\\TVMS_S1_Crack_T15_020mm_P002.cae",
+  "input_path": "D:\\Dev\\abaSimu\\abaSimulation\\tvms_s1_crack_t15_020_pilot_v2\\TVMS_S1_Crack_T15_020mm_P002.inp"
+}

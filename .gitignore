@@ -21,6 +21,10 @@ __pycache__/
 !分析/结果/准静态/正式/**
 分析/结果/准静态/过程/
 
+# 裂纹逐相位中间结果已归档至 验证/crack_results_manifest.tar.gz
+数据/准静态裂纹/逐相位结果/
+数据/准静态裂纹/正式/manifest分片/
+
 # Windows Abaqus/CAE 临时文件
 abaqus*.rpy*
 abaqus*.rec

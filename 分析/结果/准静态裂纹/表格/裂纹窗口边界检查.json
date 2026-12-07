@@ -1,0 +1,33 @@
+{
+  "threshold_km_relative": 0.03,
+  "passed": true,
+  "boundaries": [
+    {
+      "side": "start",
+      "phase_deg": -20.4827586206897,
+      "valid": true,
+      "healthy_reference_phase_deg": 10.55172413793099,
+      "healthy_km_N_m": 186045443.92460474,
+      "crack_km_N_m": 186650695.49432197,
+      "km_relative_error": 0.0032532458572998024,
+      "healthy_ste_rad": 0.00012867164825659995,
+      "crack_ste_rad": 0.0001282544594226,
+      "ste_absolute_error_rad": 4.1718883399995675e-07,
+      "passed": true
+    },
+    {
+      "side": "end",
+      "phase_deg": 20.4827586206897,
+      "valid": true,
+      "healthy_reference_phase_deg": 1.8620689655172882,
+      "healthy_km_N_m": 193833814.33421063,
+      "crack_km_N_m": 193060653.95811948,
+      "km_relative_error": 0.003988779660281883,
+      "healthy_ste_rad": 0.00012327787383539944,
+      "crack_ste_rad": 0.0001237635181487,
+      "ste_absolute_error_rad": 4.856443133005681e-07,
+      "passed": true
+    }
+  ],
+  "note": "STE同时报告绝对误差；计划硬判据为TVMS边界偏差<3%。"
+}

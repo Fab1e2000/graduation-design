@@ -1,0 +1,38 @@
+{
+  "phase_count": 199,
+  "unique_phase_count": 199,
+  "max_phase_grid_error_deg": 8.881784197001252e-14,
+  "all_valid": true,
+  "all_contact_active": true,
+  "all_converged": true,
+  "all_reached_target_torque": true,
+  "all_exit_code_zero": true,
+  "quality_fields_missing": 0,
+  "fit_point_count_min": 16,
+  "fit_point_count_max": 20,
+  "max_reaction_min_Nmm": 52797.06640625,
+  "full_cycle_rows": 5700,
+  "full_cycle_unique_phases": 5700,
+  "data_source_counts": {
+    "healthy_reused": 5501,
+    "crack_calculated": 199
+  },
+  "boundary_tvms_relative_errors": [
+    0.0032532458572998024,
+    0.003988779660281883
+  ],
+  "boundary_ste_absolute_errors_mrad": [
+    0.00041718883399995675,
+    0.00048564431330056813
+  ],
+  "mesh_repaired_phases": [
+    9.51724137931035
+  ],
+  "archive_reproducibility": {
+    "main_csv": 199,
+    "sidecars": 199,
+    "all_quality_flags_complete": true,
+    "local_full_quality_numeric_equal": true
+  },
+  "passed": true
+}

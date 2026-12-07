@@ -1,0 +1,40 @@
+{
+  "phase_deg": 9.517241379310345,
+  "job": "TVMS_S1_Crack_T15_020mm_P145",
+  "original_failure": "Abaqus preprocessor: 5 elements with zero, small or negative area",
+  "original_bad_elements": [
+    "GEAR_95-1.142",
+    "GEAR_95-1.143",
+    "GEAR_95-1.454",
+    "GEAR_95-1.11866",
+    "GEAR_95-1.11867"
+  ],
+  "location": "15号齿根裂纹槽尖附近；节点4683与4684坐标重复，11801/11802/11803近重合",
+  "geometry_unchanged": {
+    "depth_fraction": 0.5,
+    "angle_deg": 45,
+    "width_mm": 0.2,
+    "tip_radius_mm": 0.05
+  },
+  "load_unchanged": {
+    "torque_Nm": 10,
+    "rotation_range_rad": 0.001,
+    "output_intervals": 41
+  },
+  "repair": {
+    "method": "保持几何和载荷，仅将槽壁/槽尖局部网格由0.05 mm加密至0.025 mm",
+    "tip_mesh_size_mm": 0.025,
+    "gear95_elements": 26608,
+    "zero_area_elements_after_repair": 0,
+    "minimum_element_area_mm2": 1.2503790003393078e-06
+  },
+  "result": {
+    "valid": true,
+    "converged": true,
+    "reached_target_torque": true,
+    "fit_point_count": 17,
+    "km_N_m": 190962906.10477972,
+    "ste_rad": 0.0001253617714547859,
+    "max_reaction_Nmm": 73069.9375
+  }
+}

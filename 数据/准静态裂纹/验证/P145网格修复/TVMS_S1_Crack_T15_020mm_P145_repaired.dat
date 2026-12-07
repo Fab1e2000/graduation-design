@@ -1,0 +1,1194 @@
+1
+
+   Abaqus 2024                                  Date 07-12ÔÂ-2026   Time 16:43:13
+   For use by Supplied by Team-SolidSQUAD under license from Dassault Systemes or its subsidiary.
+
+
+
+                         The Abaqus Software is a product of:
+
+                           Dassault Systemes SIMULIA Corp.
+                           1301 Atwood Avenue, Suite 101W
+                              Johnston, RI 02919, USA
+ 
+
+
+                   The Abaqus Software is available only under license
+                   from Dassault Systemes or its subsidiary and may be
+                   used or reproduced only in accordance with the terms
+                   of such license.
+ 
+                          On machine ASTRESS 
+                          you are authorized to run
+                          Abaqus/Standard until 31-Dec-2055
+
+                          Your site id is:  
+
+
+ 
+                    For assistance or any other information you may
+                    obtain contact information for your local office
+                    from the world wide web at:
+
+                      https://www.3ds.com/products-services/simulia/services-support/
+
+ 
+                * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * 
+                *                                                         * 
+                *                   *****************                     * 
+                *                   *  N O T I C E  *                     * 
+                *                   *****************                     * 
+                *                                                         * 
+                *                                                         * 
+                *                       Abaqus 2024                       * 
+                *                                                         * 
+                *       BUILD ID: 2023_09_21-20.55.25 RELr426 190762      * 
+                *                                                         * 
+                *                                                         * 
+                *  Please make sure you are using                         * 
+                *  release Abaqus 2024 manuals                            * 
+                *  plus the notes accompanying this release.              * 
+                *                                                         * 
+                *                                                         * 
+                *                                                         * 
+                *                                                         * 
+                * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * 
+
+
+ 
+
+
+
+     PROCESSING PART, INSTANCE, AND ASSEMBLY INFORMATION
+   *******************************************************
+
+
+     END PROCESSING PART, INSTANCE, AND ASSEMBLY INFORMATION
+   ***********************************************************
+
+
+
+
+     OPTIONS BEING PROCESSED
+   ***************************
+
+
+  *Heading
+          Stage 1 healthy tvms_disp phase 9.52 deg, tooth 0.200 mm                                                                                                                                                                                                                                                                                                                                                                                                                                                                        
+  *Element, type=CPS3
+  *Element, type=CPS4R
+  *Element, type=CPS3
+  *Element, type=CPS4R
+  *Element, type=CPS3
+  *Element, type=CPS4R
+  *Elset, elset=ASSEMBLY_GEAR_29-1_SET_ALLFACES
+  *Elset, elset=ASSEMBLY_GEAR_29-1__SURF_BORE_S1
+  *Elset, elset=ASSEMBLY_GEAR_29-1__SURF_BORE_S2
+  *Elset, elset=ASSEMBLY_GEAR_29-1__SURF_BORE_S3
+  *Elset, elset=ASSEMBLY_GEAR_29-1__SURF_BORE_S4
+  *Elset, elset=ASSEMBLY_GEAR_29-1__SURF_TEETH_S1
+  *Elset, elset=ASSEMBLY_GEAR_29-1__SURF_TEETH_S2
+  *Elset, elset=ASSEMBLY_GEAR_29-1__SURF_TEETH_S3
+  *Elset, elset=ASSEMBLY_GEAR_29-1__SURF_TEETH_S4
+  *Element, type=CPS3
+  *Element, type=CPS4R
+  *Element, type=CPS3
+  *Element, type=CPS4R
+  *Element, type=CPS3
+  *Element, type=CPS4R
+  *Elset, elset=ASSEMBLY_GEAR_95-1_SET_ALLFACES
+  *Elset, elset=ASSEMBLY_GEAR_95-1__SURF_BORE_S1
+  *Elset, elset=ASSEMBLY_GEAR_95-1__SURF_BORE_S3
+  *Elset, elset=ASSEMBLY_GEAR_95-1__SURF_TEETH_S1
+  *Elset, elset=ASSEMBLY_GEAR_95-1__SURF_TEETH_S2
+  *Elset, elset=ASSEMBLY_GEAR_95-1__SURF_TEETH_S3
+  *Elset, elset=ASSEMBLY_GEAR_95-1__SURF_TEETH_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_101_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_101_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_103_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_103_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_103_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_105_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_105_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_107_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_107_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_107_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_109_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_109_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_111_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_111_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_111_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_111_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_113_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_113_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_115_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_115_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_119_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_119_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_119_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_119_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_11_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_11_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_11_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_11_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_121_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_121_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_123_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_123_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_123_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_123_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_125_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_125_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_125_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_127_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_127_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_127_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_129_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_129_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_129_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_131_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_131_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_131_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_133_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_133_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_135_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_135_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_137_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_137_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_137_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_139_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_139_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_139_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_13_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_13_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_141_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_141_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_143_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_143_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_145_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_145_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_145_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_147_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_147_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_147_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_147_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_149_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_149_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_149_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_151_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_151_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_151_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_153_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_153_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_155_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_155_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_155_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_155_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_157_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_159_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_159_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_159_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_159_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_15_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_15_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_15_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_161_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_161_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_163_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_163_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_163_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_165_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_165_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_165_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_167_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_167_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_167_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_169_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_169_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_171_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_171_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_171_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_171_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_173_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_175_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_175_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_175_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_175_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_177_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_177_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_179_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_179_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_179_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_17_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_17_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_181_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_181_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_181_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_183_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_183_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_183_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_183_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_185_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_185_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_187_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_187_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_187_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_189_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_189_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_191_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_191_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_191_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_193_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_193_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_195_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_195_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_195_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_195_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_197_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_197_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_199_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_199_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_199_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_199_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_19_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_19_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_1_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_1_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_201_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_201_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_203_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_203_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_203_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_203_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_205_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_205_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_207_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_207_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_207_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_209_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_211_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_211_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_211_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_213_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_213_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_215_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_215_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_215_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_215_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_217_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_217_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_219_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_219_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_219_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_21_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_21_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_221_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_221_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_223_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_223_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_223_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_225_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_225_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_227_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_227_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_227_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_227_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_229_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_229_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_231_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_231_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_231_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_233_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_233_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_235_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_235_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_235_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_237_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_237_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_239_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_239_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_239_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_23_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_23_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_23_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_241_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_241_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_243_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_243_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_243_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_245_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_245_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_247_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_247_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_247_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_249_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_249_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_251_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_251_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_251_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_251_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_253_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_253_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_255_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_255_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_255_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_255_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_257_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_257_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_259_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_259_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_259_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_25_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_25_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_261_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_261_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_263_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_263_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_263_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_263_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_265_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_265_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_267_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_267_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_267_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_267_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_269_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_269_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_269_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_271_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_271_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_271_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_271_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_273_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_273_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_273_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_275_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_275_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_275_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_277_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_277_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_279_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_279_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_279_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_27_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_27_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_27_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_27_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_281_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_281_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_283_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_283_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_283_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_283_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_285_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_287_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_287_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_287_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_287_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_289_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_289_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_291_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_291_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_291_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_291_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_293_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_293_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_295_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_295_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_295_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_297_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_297_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_297_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_299_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_299_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_299_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_299_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_29_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_29_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_301_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_301_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_301_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_303_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_303_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_303_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_303_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_305_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_305_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_305_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_307_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_307_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_307_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_307_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_309_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_309_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_311_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_311_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_313_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_313_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_313_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_315_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_315_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_317_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_317_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_317_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_319_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_319_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_319_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_319_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_31_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_31_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_31_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_31_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_321_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_321_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_321_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_323_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_323_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_323_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_325_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_325_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_325_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_327_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_327_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_327_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_327_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_329_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_329_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_329_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_331_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_331_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_333_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_333_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_335_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_335_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_337_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_339_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_339_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_339_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_339_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_33_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_33_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_33_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_341_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_341_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_343_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_343_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_343_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_345_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_345_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_345_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_347_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_347_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_347_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_349_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_349_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_349_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_351_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_351_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_351_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_351_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_353_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_353_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_353_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_355_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_355_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_355_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_355_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_357_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_357_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_359_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_359_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_359_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_35_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_35_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_35_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_361_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_361_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_363_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_363_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_363_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_365_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_365_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_367_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_367_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_367_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_367_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_369_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_369_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_369_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_371_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_371_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_371_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_371_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_373_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_373_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_375_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_375_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_375_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_377_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_377_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_379_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_379_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_379_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_379_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_37_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_37_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_381_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_381_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_383_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_383_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_383_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_385_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_385_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_387_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_387_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_387_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_387_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_389_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_389_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_391_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_391_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_391_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_393_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_395_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_395_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_397_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_397_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_397_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_399_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_399_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_39_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_39_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_39_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_3_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_3_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_3_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_401_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_401_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_403_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_403_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_403_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_403_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_405_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_405_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_405_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_407_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_407_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_407_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_409_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_409_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_411_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_411_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_411_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_411_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_413_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_413_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_413_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_415_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_415_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_415_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_417_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_417_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_419_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_419_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_419_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_41_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_421_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_421_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_423_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_423_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_423_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_425_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_425_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_427_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_427_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_429_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_429_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_429_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_431_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_431_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_431_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_433_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_433_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_433_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_435_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_435_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_437_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_437_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_439_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_439_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_439_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_439_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_43_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_43_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_43_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_441_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_441_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_441_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_443_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_443_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_443_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_445_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_445_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_447_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_447_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_447_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_449_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_449_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_451_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_451_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_451_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_451_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_453_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_453_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_453_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_455_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_455_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_455_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_455_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_457_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_457_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_459_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_459_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_459_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_45_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_45_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_461_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_461_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_461_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_463_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_463_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_463_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_465_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_465_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_467_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_467_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_467_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_469_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_469_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_471_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_471_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_471_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_471_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_473_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_473_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_475_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_475_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_475_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_477_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_477_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_479_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_479_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_479_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_47_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_47_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_47_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_481_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_481_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_483_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_483_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_483_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_485_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_485_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_487_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_487_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_487_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_489_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_489_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_491_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_491_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_491_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_491_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_493_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_493_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_493_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_495_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_495_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_495_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_495_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_497_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_497_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_499_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_499_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_49_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_49_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_513_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_513_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_51_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_51_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_51_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_53_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_53_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_55_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_55_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_55_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_55_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_57_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_57_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_59_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_59_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_59_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_59_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_5_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_5_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_61_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_61_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_61_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_63_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_63_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_63_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_65_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_65_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_65_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_67_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_67_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_67_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_67_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_69_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_69_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_71_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_71_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_73_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_73_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_75_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_75_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_75_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_75_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_77_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_77_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_79_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_79_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_79_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_79_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_7_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_7_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_7_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_7_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_81_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_83_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_83_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_83_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_85_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_85_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_85_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_87_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_87_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_87_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_89_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_89_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_89_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_91_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_91_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_91_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_93_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_93_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_95_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_95_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_95_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_95_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_97_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_99_S1
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_99_S2
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_99_S3
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_99_S4
+  *Elset, elset=ASSEMBLY___INT-CONTACT_GCS0_9_S2
+  *material, name=S45C
+  *density
+  *elastic
+  *solidsection, elset=ASSEMBLY_GEAR_29-1_SET_ALLFACES, material=S45C
+  *solidsection, elset=ASSEMBLY_GEAR_95-1_SET_ALLFACES, material=S45C
+  *solidsection, elset=ASSEMBLY_GEAR_29-1_SET_ALLFACES, material=S45C
+
+ ***WARNING: FOR TWO-DIMENSIONAL MODELS, IF A NON-UNITY THICKNESS IS SPECIFIED 
+             FOR TWO-DIMENSIONAL SOLID ELEMENTS AND THESE ELEMENTS ARE INVOLVED 
+             IN AN INTERACTION SUCH AS CONTACT, THE SAME THICKNESS SHOULD BE 
+             SPECIFIED FOR THE OUT-OF-PLANE THICKNESS OF THE CORRESPONDING 
+             SURFACE UNDER *SURFACE INTERACTION.
+  *solidsection, elset=ASSEMBLY_GEAR_95-1_SET_ALLFACES, material=S45C
+  *surface, type=ELEMENT, name=ASSEMBLY_GEAR_29-1_SURF_BORE
+  *surface, type=ELEMENT, name=ASSEMBLY_GEAR_29-1_SURF_TEETH
+  *surface, type=ELEMENT, name=ASSEMBLY_GEAR_95-1_SURF_BORE
+  *surface, type=ELEMENT, name=ASSEMBLY_GEAR_95-1_SURF_TEETH
+  *surface, type=ELEMENT, name=ASSEMBLY__INT-CONTACT_GCS0_1
+  *surface, type=ELEMENT, name=ASSEMBLY__INT-CONTACT_GCS0_3
+  *surface, type=ELEMENT, name=ASSEMBLY__INT-CONTACT_GCS0_5
+  *surface, type=ELEMENT, name=ASSEMBLY__INT-CONTACT_GCS0_7
+  *surface, type=ELEMENT, name=ASSEMBLY__INT-CONTACT_GCS0_9
+  *surface, type=ELEMENT, name=ASSEMBLY__INT-CONTACT_GCS0_11
+  *surface, type=ELEMENT, name=ASSEMBLY__INT-CONTACT_GCS0_13
+  *surface, type=ELEMENT, name=ASSEMBLY__INT-CONTACT_GCS0_15
+  *surface, type=ELEMENT, name=ASSEMBLY__INT-CONTACT_GCS0_17
+  *surface, type=ELEMENT, name=ASSEMBLY__INT-CONTACT_GCS0_19
+  *surface, type=ELEMENT, name=ASSEMBLY__INT-CONTACT_GCS0_21
+  *surface, type=ELEMENT, name=ASSEMBLY__INT-CONTACT_GCS0_23
+  *surface, type=ELEMENT, name=ASSEMBLY__INT-CONTACT_GCS0_25
+  *surface, type=ELEMENT, name=ASSEMBLY__INT-CONTACT_GCS0_27
+  *surface, type=ELEMENT, name=ASSEMBLY__INT-CONTACT_GCS0_29
+  *surface, type=ELEMENT, name=ASSEMBLY__INT-CONTACT_GCS0_31
+  *surface, type=ELEMENT, name=ASSEMBLY__INT-CONTACT_GCS0_33
+  *surface, type=ELEMENT, name=ASSEMBLY__INT-CONTACT_GCS0_35
+  *surface, type=ELEMENT, name=ASSEMBLY__INT-CONTACT_GCS0_37
+  *surface, type=ELEMENT, name=ASSEMBLY__INT-CONTACT_GCS0_39
+  *surface, type=ELEMENT, name=ASSEMBLY__INT-CONTACT_GCS0_41
+  *surface, type=ELEMENT, name=ASSEMBLY__INT-CONTACT_GCS0_43
+  *surface, type=ELEMENT, name=ASSEMBLY__INT-CONTACT_GCS0_45
+  *surface, type=ELEMENT, name=ASSEMBLY__INT-CONTACT_GCS0_47
+  *surface, type=ELEMENT, name=ASSEMBLY__INT-CONTACT_GCS0_49
+  *surface, type=ELEMENT, name=ASSEMBLY__INT-CONTACT_GCS0_51
+  *surface, type=ELEMENT, name=ASSEMBLY__INT-CONTACT_GCS0_53
+  *surface, type=ELEMENT, name=ASSEMBLY__INT-CONTACT_GCS0_55
+  *surface, type=ELEMENT, name=ASSEMBLY__INT-CONTACT_GCS0_57
+  *surface, type=ELEMENT, name=ASSEMBLY__INT-CONTACT_GCS0_59
+  *surface, type=ELEMENT, name=ASSEMBLY__INT-CONTACT_GCS0_61
+  *surface, type=ELEMENT, name=ASSEMBLY__INT-CONTACT_GCS0_63
+  *surface, type=ELEMENT, name=ASSEMBLY__INT-CONTACT_GCS0_65
+  *surface, type=ELEMENT, name=ASSEMBLY__INT-CONTACT_GCS0_67
+  *surface, type=ELEMENT, name=ASSEMBLY__INT-CONTACT_GCS0_69
+  *surface, type=ELEMENT, name=ASSEMBLY__INT-CONTACT_GCS0_71
+  *surface, type=ELEMENT, name=ASSEMBLY__INT-CONTACT_GCS0_73
+  *surface, type=ELEMENT, name=ASSEMBLY__INT-CONTACT_GCS0_75
+  *surface, type=ELEMENT, name=ASSEMBLY__INT-CONTACT_GCS0_77
+  *surface, type=ELEMENT, name=ASSEMBLY__INT-CONTACT_GCS0_79
+  *surface, type=ELEMENT, name=ASSEMBLY__INT-CONTACT_GCS0_81
+  *surface, type=ELEMENT, name=ASSEMBLY__INT-CONTACT_GCS0_83
+  *surface, type=ELEMENT, name=ASSEMBLY__INT-CONTACT_GCS0_85
+  *surface, type=ELEMENT, name=ASSEMBLY__INT-CONTACT_GCS0_87
+  *surface, type=ELEMENT, name=ASSEMBLY__INT-CONTACT_GCS0_89
+  *surface, type=ELEMENT, name=ASSEMBLY__INT-CONTACT_GCS0_91
+
+ ***NOTE: DUE TO EXCESSIVE REPORTING, THE ECHO OF THE *SURFACE OPTION IS BEING 
+          SUPPRESSED.
+  *surfacepropertyassignment, property=GEOMETRICCORRECTION
+  *surfaceinteraction, name=INTPROP-GEAR
+  *surfacebehavior, pressure-overclosure=HARD
+  *contact
+  *contactinclusions
+  *contactpropertyassignment
+  *surfacepropertyassignment, property=GEOMETRICCORRECTION
+  *coupling, constraintname=ASSEMBLY_COUP_29, refnode=ASSEMBLY_SET_RP1, surface=ASSEMBLY_GEAR_29-1_SURF_BORE
+  *coupling, constraintname=ASSEMBLY_COUP_95, refnode=ASSEMBLY_SET_RP2, surface=ASSEMBLY_GEAR_95-1_SURF_BORE
+  *coupling, constraintname=ASSEMBLY_COUP_29, refnode=ASSEMBLY_SET_RP1, surface=ASSEMBLY_GEAR_29-1_SURF_BORE
+  *coupling, constraintname=ASSEMBLY_COUP_95, refnode=ASSEMBLY_SET_RP2, surface=ASSEMBLY_GEAR_95-1_SURF_BORE
+  *coupling, constraintname=ASSEMBLY_COUP_29, refnode=ASSEMBLY_SET_RP1, surface=ASSEMBLY_GEAR_29-1_SURF_BORE
+  *kinematic
+
+ ***NOTE: WHENEVER A TRANSLATION (ROTATION) DOF AT A NODE IS CONSTRAINED BY A 
+          KINEMATIC COUPLING DEFINITION THE TRANSLATION (ROTATION) DOFS FOR 
+          THAT NODE CANNOT BE INCLUDED IN ANY OTHER CONSTRAINT INCLUDING MPCS, 
+          RIGID BODIES, ETC.
+  *coupling, constraintname=ASSEMBLY_COUP_95, refnode=ASSEMBLY_SET_RP2, surface=ASSEMBLY_GEAR_95-1_SURF_BORE
+  *kinematic
+  *coupling, constraintname=ASSEMBLY_COUP_29, refnode=ASSEMBLY_SET_RP1, surface=ASSEMBLY_GEAR_29-1_SURF_BORE
+  *coupling, constraintname=ASSEMBLY_COUP_95, refnode=ASSEMBLY_SET_RP2, surface=ASSEMBLY_GEAR_95-1_SURF_BORE
+  *coupling, constraintname=ASSEMBLY_COUP_29, refnode=ASSEMBLY_SET_RP1, surface=ASSEMBLY_GEAR_29-1_SURF_BORE
+  *coupling, constraintname=ASSEMBLY_COUP_95, refnode=ASSEMBLY_SET_RP2, surface=ASSEMBLY_GEAR_95-1_SURF_BORE
+  *surfaceinteraction, name=INTPROP-GEAR
+  *friction
+  *surfacebehavior, pressure-overclosure=HARD
+  *surfaceinteraction, name=INTPROP-GEAR
+  *boundary
+  *boundary
+  *boundary
+  *boundary, amplitude=AMP-INPUT
+  *boundary
+  *boundary
+ 
+   TRACKING LOAD BALANCE
+       General_Contact_Faces / General_Contact_Faces
+      THREAD 1:  1208 FACETS
+      THREAD 2:  1208 FACETS
+      THREAD 3:  1208 FACETS
+      THREAD 4:  1218 FACETS
+ 
+  *surfaceinteraction, name=INTPROP-GEAR
+  *output, field, numberinterval=1
+  *output, history, variable=PRESELECT
+  *output, field, numberinterval=1
+  *output, history, variable=PRESELECT
+  *output, history, numberinterval=41
+  *elementoutput, directions=YES
+  *elementoutput, directions=YES
+  *output, field, numberinterval=1
+  *output, history, variable=PRESELECT
+  *output, field, numberinterval=1
+  *output, history, variable=PRESELECT
+  *output, history, numberinterval=41
+  *elementoutput, directions=YES
+  *elementoutput, directions=YES
+  *output, field, numberinterval=1
+  *output, history, variable=PRESELECT
+  *output, field, numberinterval=1
+  *output, history, variable=PRESELECT
+  *output, history, numberinterval=41
+  *elementoutput, directions=YES
+  *elementoutput, directions=YES
+
+ ***NOTE: MPCS (EXTERNAL or INTERNAL, including those generated from rigid body 
+          definitions), KINEMATIC COUPLINGS, AND/OR EQUATIONS WILL ACTIVATE 
+          ADDITIONAL DEGREES OF FREEDOM
+ 
+      ELEMENT CONSTRUCTION EXECUTED IN PARALLEL USING 4 THREADS
+ 
+      ELEMENT GEOMETRY CALCULATIONS EXECUTED IN PARALLEL USING 4 THREADS
+  
+                               E L E M E N T   Q U A L I T Y  C H E C K S        
+  
+  
+ ***NOTES: DISTORTED ISOPARAMETRIC ELEMENTS: ANGLE BETWEEN ISOPARAMETRIC LINES 
+           IS LESS THAN 45 DEGREES OR GREATER THAN 135 DEGREES.
+  
+           TETRAHEDRAL QUALITY MEASURE: VOLUME OF TETRAHEDRON DIVIDED BY THE 
+           VOLUME OF EQUILATERAL TETRAHEDRON WITH SAME CIRCUMSPHERE RADIUS; 
+           0 FOR DEGENERATE TETRAHEDRON AND 1 FOR EQUILATERIAL TETRAHEDRON. IT 
+           IS RECOMMENDED THAT THE TETRAHEDRAL QUALITY MEASURE BE GREATER THAN 
+           0.02, THE MIN INTERIOR (DIHEDRAL) ANGLE BE GREATER THAN 10 DEGREES, 
+           AND THE MAX INTERIOR (DIHEDRAL) ANGLE BE LESS THAN 160 DEGREES. 
+  
+           MODIFIED TETRAHEDRAL QUALITY MEASURE: ANGLES BETWEEN THE TWO LINE 
+           SEGMENTS ON EACH EDGE; THE EDGES OF MODIFIED TETRAHEDRAL SHOULD BE 
+           AS STRAIGHT AS POSSIBLE. IT IS RECOMMENDED THAT THE ANGLE BETWEEN 
+           THE TWO LINE SEGMENTS ON EACH EDGE IS BETWEEN 160 AND 180 DEGREES. 
+  
+           TRIANGULAR QUALITY MEASURE: AREA OF TRIANGLE DIVIDED BY THE AREA OF 
+           EQUILATERAL TRIANGLE WITH SAME CIRCUMCIRCLE RADIUS; 0 FOR DEGENERATE 
+           TRIANGLE AND 1 FOR EQUILATERAL TRIANGLE. IT IS RECOMMENDED THAT THE
+           TRIANGULAR QUALITY MEASURE BE GREATER THAN 0.01, THE MIN INTERIOR 
+           ANGLE BE GREATER THAN 10 DEGREES, AND THE MAX INTERIOR ANGLE BE LESS 
+           THAN 160 DEGREES. 
+  
+           NODAL ADJUSTMENTS ARISING FROM CONTACT INTERACTIONS AND/OR TIE 
+           CONSTRAINTS CAN CAUSE SEVERE ELEMENT DISTORTION. IT MAY BE NECESSARY 
+           TO REMESH IN ORDER TO REDUCE THE AMOUNT OF ADJUSTMENT. 
+
+ ***WARNING: 2 elements are distorted. Either the isoparametric angles are out 
+             of the suggested limits or the triangular or tetrahedral quality 
+             measure is bad. The elements have been identified in element set 
+             WarnElemDistorted.
+  
+ --------------------------------------------------------------------------------
+ Distorted isoparametric elements
+  
+       Element        Min/max angle   Adjusted nodes 
+ ------------------- ---------------- -------------- 
+      GEAR_95-1.7033          38.2744       NO       
+      GEAR_95-1.8586          38.9523       NO       
+  
+  
+  *Step, name=Preload, nlgeom=YES
+  *output, field, numberinterval=1
+  *output, history, variable=PRESELECT
+  *Step, name=Load, nlgeom=YES
+  *output, field, numberinterval=1
+  *output, history, variable=PRESELECT
+  *output, history, numberinterval=41
+  *Step, name=Preload, nlgeom=YES
+  *Step, name=Load, nlgeom=YES
+  *Step, name=Preload, nlgeom=YES
+  *static
+  *boundary
+  *boundary
+  *output, field, numberinterval=1
+  *nodeoutput
+  *elementoutput, directions=YES
+  *output, history, variable=PRESELECT
+  *endstep
+
+ ***WARNING: OUTPUT AT EXACT, PREDEFINED TIME POINTS WAS REQUESTED IN THIS 
+             STEP. IN ORDER TO WRITE OUTPUT AT EXACT TIME POINTS SPECIFIED, 
+             Abaqus MIGHT USE TIME INCREMENTS SMALLER THAN THE MINIMUM TIME 
+             INCREMENT ALLOWED IN THE STEP. IN ADDITION, THE NUMBER OF 
+             INCREMENTS REQUIRED TO COMPLETE THE STEP WILL IN GENERAL INCREASE.
+  *Step, name=Load, nlgeom=YES
+  *static
+  *boundary
+  *boundary, amplitude=AMP-INPUT
+  *output, field, numberinterval=1
+  *nodeoutput
+  *elementoutput, directions=YES
+  *output, history, variable=PRESELECT
+  *output, history, numberinterval=41
+  *nodeoutput, nset=ASSEMBLY_SET_RP1
+  *nodeoutput, nset=ASSEMBLY_SET_RP2
+  *endstep
+
+ ***WARNING: OUTPUT AT EXACT, PREDEFINED TIME POINTS WAS REQUESTED IN THIS 
+             STEP. IN ORDER TO WRITE OUTPUT AT EXACT TIME POINTS SPECIFIED, 
+             Abaqus MIGHT USE TIME INCREMENTS SMALLER THAN THE MINIMUM TIME 
+             INCREMENT ALLOWED IN THE STEP. IN ADDITION, THE NUMBER OF 
+             INCREMENTS REQUIRED TO COMPLETE THE STEP WILL IN GENERAL INCREASE.
+  *Step, name=Preload, nlgeom=YES
+  *static
+  *boundary
+  *boundary
+  *endstep
+  *Step, name=Load, nlgeom=YES
+  *static
+  *boundary
+  *boundary, amplitude=AMP-INPUT
+  *endstep
+
+
+
+                            P R O B L E M   S I Z E
+
+
+          NUMBER OF ELEMENTS IS                                 31611
+          NUMBER OF ELEMENTS DEFINED BY THE USER AND *TIE       31508
+          NUMBER OF INTERNAL ELEMENTS GENERATED FOR CONTACT       103
+          NUMBER OF NODES IS                                    34099
+          NUMBER OF NODES DEFINED BY THE USER                   33893
+          NUMBER OF INTERNAL NODES GENERATED BY THE PROGRAM       206
+          TOTAL NUMBER OF VARIABLES IN THE MODEL                68122
+          (DEGREES OF FREEDOM PLUS MAX NO. OF ANY LAGRANGE MULTIPLIER
+           VARIABLES. INCLUDE *PRINT,SOLVE=YES TO GET THE ACTUAL NUMBER.)
+
+
+
+                              END OF USER INPUT PROCESSING
+
+
+
+     JOB TIME SUMMARY
+       USER TIME (SEC)      =     0.80    
+       SYSTEM TIME (SEC)    =     0.20    
+       TOTAL CPU TIME (SEC) =      1.0    
+       WALLCLOCK TIME (SEC) =            1
+1
+
+   Abaqus 2024                                  Date 07-12ÔÂ-2026   Time 16:43:15
+   For use by Supplied by Team-SolidSQUAD under license from Dassault Systemes or its subsidiary.
+
+     Stage 1 healthy tvms_disp phase 9.52 deg, tooth 0.200 mm                                  STEP    1  INCREMENT    1
+                                                                                          TIME COMPLETED IN THIS STEP   0.00    
+
+
+                        S T E P       1     S T A T I C   A N A L Y S I S
+
+
+                                                                                          
+
+     AUTOMATIC TIME CONTROL WITH -
+          A SUGGESTED INITIAL TIME INCREMENT OF                0.100    
+          AND A TOTAL TIME PERIOD OF                            1.00    
+          THE MINIMUM TIME INCREMENT ALLOWED IS                1.000E-08
+          THE MAXIMUM TIME INCREMENT ALLOWED IS                 1.00    
+
+     LINEAR EQUATION SOLVER TYPE         DIRECT SPARSE
+
+          LARGE DISPLACEMENT THEORY WILL BE USED
+  
+                   M E M O R Y   E S T I M A T E
+  
+ PROCESS      FLOATING PT       MINIMUM MEMORY        MEMORY TO
+              OPERATIONS           REQUIRED          MINIMIZE I/O
+             PER ITERATION           (MB)               (MB)
+  
+     1          2.11E+08               48                108
+  
+ NOTE:
+      (1) SINCE ABAQUS DOES NOT PRE-ALLOCATE MEMORY AND ONLY ALLOCATES MEMORY AS NEEDED DURING THE ANALYSIS,
+          THE MEMORY REQUIREMENT PRINTED HERE CAN ONLY BE VIEWED AS A GENERAL GUIDELINE BASED ON THE BEST
+          KNOWLEDGE AVAILABLE AT THE BEGINNING OF A STEP BEFORE THE SOLUTION PROCESS HAS BEGUN.
+      (2) THE ESTIMATE IS NORMALLY UPDATED AT THE BEGINNING OF EVERY STEP. IT IS THE MAXIMUM VALUE OF THE
+          ESTIMATE FROM THE CURRENT STEP TO THE LAST STEP OF THE ANALYSIS, WITH UNSYMMETRIC SOLUTION TAKEN
+          INTO ACCOUNT IF APPLICABLE. 
+      (3) SINCE THE ESTIMATE IS BASED ON THE ACTIVE DEGREES OF FREEDOM IN THE FIRST ITERATION OF THE 
+          CURRENT STEP, THE MEMORY ESTIMATE MIGHT BE SIGNIFICANTLY DIFFERENT THAN ACTUAL USAGE FOR 
+          PROBLEMS WITH SUBSTANTIAL CHANGES IN ACTIVE DEGREES OF FREEDOM BETWEEN STEPS (OR EVEN WITHIN
+          THE SAME STEP). EXAMPLES ARE: PROBLEMS WITH SIGNIFICANT CONTACT CHANGES, PROBLEMS WITH MODEL
+          CHANGE, PROBLEMS WITH BOTH STATIC STEP AND STEADY STATE DYNAMIC PROCEDURES WHERE ACOUSTIC 
+          ELEMENTS WILL ONLY BE ACTIVATED IN THE STEADY STATE DYNAMIC STEPS.
+      (4) FOR MULTI-PROCESS EXECUTION, THE ESTIMATED VALUE OF FLOATING POINT OPERATIONS FOR EACH PROCESS
+          IS BASED ON AN INITIAL SCHEDULING OF OPERATIONS AND MIGHT NOT REFLECT THE ACTUAL FLOATING 
+          POINT OPERATIONS COMPLETED ON EACH PROCESS. OPERATIONS ARE DYNAMICALLY BALANCED DURING EXECUTION, 
+          SO THE ACTUAL BALANCE OF OPERATIONS BETWEEN PROCESSES IS EXPECTED TO BE BETTER THAN THE ESTIMATE
+          PRINTED HERE.
+      (5) THE UPPER LIMIT OF MEMORY THAT CAN BE ALLOCATED BY ABAQUS WILL IN GENERAL DEPEND ON THE VALUE OF
+          THE "MEMORY" PARAMETER AND THE AMOUNT OF PHYSICAL MEMORY AVAILABLE ON THE MACHINE. PLEASE SEE
+          THE "ABAQUS ANALYSIS USER'S MANUAL" FOR MORE DETAILS. THE ACTUAL USAGE OF MEMORY AND OF DISK
+          SPACE FOR SCRATCH DATA WILL DEPEND ON THIS UPPER LIMIT AS WELL AS THE MEMORY REQUIRED TO MINIMIZE
+          I/O. IF THE MEMORY UPPER LIMIT IS GREATER THAN THE MEMORY REQUIRED TO MINIMIZE I/O, THEN THE ACTUAL
+          MEMORY USAGE WILL BE CLOSE TO THE ESTIMATED "MEMORY TO MINIMIZE I/O" VALUE, AND THE SCRATCH DISK
+          USAGE WILL BE CLOSE-TO-ZERO; OTHERWISE, THE ACTUAL MEMORY USED WILL BE CLOSE TO THE PREVIOUSLY
+          MENTIONED MEMORY LIMIT, AND THE SCRATCH DISK USAGE WILL BE ROUGHLY PROPORTIONAL TO THE DIFFERENCE
+          BETWEEN THE ESTIMATED "MEMORY TO MINIMIZE I/O" AND THE MEMORY UPPER LIMIT. HOWEVER ACCURATE
+          ESTIMATE OF THE SCRATCH DISK SPACE IS NOT POSSIBLE.
+      (6) USING "*RESTART, WRITE" CAN GENERATE A LARGE AMOUNT OF DATA WRITTEN IN THE WORK DIRECTORY.
+1
+
+   Abaqus 2024                                  Date 07-12ÔÂ-2026   Time 16:43:18
+   For use by Supplied by Team-SolidSQUAD under license from Dassault Systemes or its subsidiary.
+
+     Stage 1 healthy tvms_disp phase 9.52 deg, tooth 0.200 mm                                  STEP    2  INCREMENT    1
+                                                                                          TIME COMPLETED IN THIS STEP   0.00    
+
+
+                        S T E P       2     S T A T I C   A N A L Y S I S
+
+
+                                                                                          
+
+     AUTOMATIC TIME CONTROL WITH -
+          A SUGGESTED INITIAL TIME INCREMENT OF                0.100    
+          AND A TOTAL TIME PERIOD OF                            1.00    
+          THE MINIMUM TIME INCREMENT ALLOWED IS                1.000E-08
+          THE MAXIMUM TIME INCREMENT ALLOWED IS                 1.00    
+
+     LINEAR EQUATION SOLVER TYPE         DIRECT SPARSE
+
+          LARGE DISPLACEMENT THEORY WILL BE USED
+  
+                   M E M O R Y   E S T I M A T E
+  
+ PROCESS      FLOATING PT       MINIMUM MEMORY        MEMORY TO
+              OPERATIONS           REQUIRED          MINIMIZE I/O
+             PER ITERATION           (MB)               (MB)
+  
+     1          2.11E+08               41                108
+  
+ NOTE:
+      (1) SINCE ABAQUS DOES NOT PRE-ALLOCATE MEMORY AND ONLY ALLOCATES MEMORY AS NEEDED DURING THE ANALYSIS,
+          THE MEMORY REQUIREMENT PRINTED HERE CAN ONLY BE VIEWED AS A GENERAL GUIDELINE BASED ON THE BEST
+          KNOWLEDGE AVAILABLE AT THE BEGINNING OF A STEP BEFORE THE SOLUTION PROCESS HAS BEGUN.
+      (2) THE ESTIMATE IS NORMALLY UPDATED AT THE BEGINNING OF EVERY STEP. IT IS THE MAXIMUM VALUE OF THE
+          ESTIMATE FROM THE CURRENT STEP TO THE LAST STEP OF THE ANALYSIS, WITH UNSYMMETRIC SOLUTION TAKEN
+          INTO ACCOUNT IF APPLICABLE. 
+      (3) SINCE THE ESTIMATE IS BASED ON THE ACTIVE DEGREES OF FREEDOM IN THE FIRST ITERATION OF THE 
+          CURRENT STEP, THE MEMORY ESTIMATE MIGHT BE SIGNIFICANTLY DIFFERENT THAN ACTUAL USAGE FOR 
+          PROBLEMS WITH SUBSTANTIAL CHANGES IN ACTIVE DEGREES OF FREEDOM BETWEEN STEPS (OR EVEN WITHIN
+          THE SAME STEP). EXAMPLES ARE: PROBLEMS WITH SIGNIFICANT CONTACT CHANGES, PROBLEMS WITH MODEL
+          CHANGE, PROBLEMS WITH BOTH STATIC STEP AND STEADY STATE DYNAMIC PROCEDURES WHERE ACOUSTIC 
+          ELEMENTS WILL ONLY BE ACTIVATED IN THE STEADY STATE DYNAMIC STEPS.
+      (4) FOR MULTI-PROCESS EXECUTION, THE ESTIMATED VALUE OF FLOATING POINT OPERATIONS FOR EACH PROCESS
+          IS BASED ON AN INITIAL SCHEDULING OF OPERATIONS AND MIGHT NOT REFLECT THE ACTUAL FLOATING 
+          POINT OPERATIONS COMPLETED ON EACH PROCESS. OPERATIONS ARE DYNAMICALLY BALANCED DURING EXECUTION, 
+          SO THE ACTUAL BALANCE OF OPERATIONS BETWEEN PROCESSES IS EXPECTED TO BE BETTER THAN THE ESTIMATE
+          PRINTED HERE.
+      (5) THE UPPER LIMIT OF MEMORY THAT CAN BE ALLOCATED BY ABAQUS WILL IN GENERAL DEPEND ON THE VALUE OF
+          THE "MEMORY" PARAMETER AND THE AMOUNT OF PHYSICAL MEMORY AVAILABLE ON THE MACHINE. PLEASE SEE
+          THE "ABAQUS ANALYSIS USER'S MANUAL" FOR MORE DETAILS. THE ACTUAL USAGE OF MEMORY AND OF DISK
+          SPACE FOR SCRATCH DATA WILL DEPEND ON THIS UPPER LIMIT AS WELL AS THE MEMORY REQUIRED TO MINIMIZE
+          I/O. IF THE MEMORY UPPER LIMIT IS GREATER THAN THE MEMORY REQUIRED TO MINIMIZE I/O, THEN THE ACTUAL
+          MEMORY USAGE WILL BE CLOSE TO THE ESTIMATED "MEMORY TO MINIMIZE I/O" VALUE, AND THE SCRATCH DISK
+          USAGE WILL BE CLOSE-TO-ZERO; OTHERWISE, THE ACTUAL MEMORY USED WILL BE CLOSE TO THE PREVIOUSLY
+          MENTIONED MEMORY LIMIT, AND THE SCRATCH DISK USAGE WILL BE ROUGHLY PROPORTIONAL TO THE DIFFERENCE
+          BETWEEN THE ESTIMATED "MEMORY TO MINIMIZE I/O" AND THE MEMORY UPPER LIMIT. HOWEVER ACCURATE
+          ESTIMATE OF THE SCRATCH DISK SPACE IS NOT POSSIBLE.
+      (6) USING "*RESTART, WRITE" CAN GENERATE A LARGE AMOUNT OF DATA WRITTEN IN THE WORK DIRECTORY.
+
+
+          THE ANALYSIS HAS BEEN COMPLETED
+
+
+
+                              ANALYSIS COMPLETE
+                              WITH      4 WARNING MESSAGES ON THE DAT FILE
+                              AND       2 WARNING MESSAGES ON THE MSG FILE
+
+
+
+     JOB TIME SUMMARY
+       USER TIME (SEC)      =      54.    
+       SYSTEM TIME (SEC)    =      3.8    
+       TOTAL CPU TIME (SEC) =      57.    
+       WALLCLOCK TIME (SEC) =           25

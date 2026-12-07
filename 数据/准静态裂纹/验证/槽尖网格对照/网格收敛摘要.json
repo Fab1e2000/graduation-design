@@ -1,0 +1,25 @@
+{
+  "phase_deg": 0.0,
+  "tip_radius_mm": 0.05,
+  "mesh_050": {
+    "km_N_m": 170222548.0573063,
+    "ste_rad": 0.0001406332135245,
+    "elements": 26343
+  },
+  "mesh_025": {
+    "km_N_m": 171604464.15854216,
+    "ste_rad": 0.0001395011251161,
+    "elements": 26615
+  },
+  "tvms_relative_change": 0.00811829053792934,
+  "ste_absolute_change_mrad": -0.0011320884084000012,
+  "healthy_reference": {
+    "phase_deg": 6.20689655172414,
+    "km_N_m": 189006148.93625972,
+    "ste_rad": 0.0001266591730251
+  },
+  "crack_effect_mesh025": {
+    "tvms_relative_change": -0.09206941084009967,
+    "ste_absolute_change_mrad": 0.012841952091000015
+  }
+}
