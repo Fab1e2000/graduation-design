@@ -34,5 +34,24 @@
     "all_quality_flags_complete": true,
     "local_full_quality_numeric_equal": true
   },
-  "passed": true
+  "passed": true,
+  "plot_units": {
+    "tvms_axis": "MN/m",
+    "conversion": "N/m / 1e6",
+    "regression_test_passed": true
+  },
+  "mesh_independence_checks": {
+    "phase_0_deg": {
+      "tvms_relative_change": 0.00811829053792934
+    },
+    "P113_single_tooth_valley_deg": {
+      "tvms_relative_change": 0.0005826890969631293,
+      "ste_absolute_change_mrad": -0.0001133006728
+    }
+  },
+  "single_tooth_effect_P113": {
+    "tvms_relative_change": -0.15442408078109626,
+    "ste_relative_change": 0.1826479185843679,
+    "interpretation": "综合啮合刚度，包含健康小齿轮、赫兹接触与95齿厚轮缘基础柔度"
+  }
 }

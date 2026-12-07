@@ -166,6 +166,14 @@ class PipelineTests(unittest.TestCase):
                      'TVMS_S1_裂纹_10Nm_局部曲线.png', 'TVMS_S1_裂纹_10Nm_窗口衔接检查.png'):
             self.assertTrue((output / name).is_file(), name)
 
+    def test_tvms_plot_units_are_mn_per_m(self):
+        values = np.array([1.24e8, 1.8e8, 1.98e8])
+        expected = np.array([124.0, 180.0, 198.0])
+        self.assertTrue(np.allclose(summary.tvms_to_mn(values), expected))
+        self.assertTrue(np.allclose(compare.tvms_to_mn(values), expected))
+        self.assertEqual(summary.N_PER_MN, 1.0e6)
+        self.assertEqual(compare.N_PER_MN, 1.0e6)
+
     def test_periodic_seam_uses_phase_zero(self):
         phases = np.array([-1e-15, 0.0, self.pitch, self.pitch + 1e-15])
         normalized = summary.normalized_phase(phases, self.pitch)

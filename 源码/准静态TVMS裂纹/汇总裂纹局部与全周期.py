@@ -36,6 +36,12 @@ NUMERIC_EXTRA = (
 )
 FULL_CYCLE_TEETH = 95
 CRACK_TOOTH_IDX = 15
+N_PER_MN = 1.0e6
+
+
+def tvms_to_mn(values):
+    """N/m 转 MN/m；仅用于绘图，不改变 CSV/NPZ 数据。"""
+    return np.asarray(values, dtype=float) / N_PER_MN
 # 裂纹局部0=15号齿中心过线；全周期映射到健康坐标15.5个小齿距。
 CRACK_CENTER_PINION_PITCH = 15.5
 
@@ -383,7 +389,7 @@ def plot_outputs(local: pd.DataFrame, full: pd.DataFrame, cycle: pd.DataFrame,
                  output_dir: Path, start: float, end: float, pitch: float) -> None:
     configure_plot_style()
     fig, axes = plt.subplots(2, 1, figsize=(11, 7.5), sharex=True)
-    for ax, col, scale, label in ((axes[0], 'km_N_m', 1e6, '线啮合刚度 $k_m$ (MN/m)'),
+    for ax, col, scale, label in ((axes[0], 'km_N_m', 1.0 / N_PER_MN, '线啮合刚度 $k_m$ (MN/m)'),
                                   (axes[1], 'ste_rad', 1e3, 'STE (mrad)')):
         healthy = interpolate_healthy(cycle, local['phase_deg'].to_numpy() + 0.5 * pitch,
                                       pitch, [col])
@@ -406,7 +412,7 @@ def plot_outputs(local: pd.DataFrame, full: pd.DataFrame, cycle: pd.DataFrame,
 
     fig, axes = plt.subplots(2, 1, figsize=(13, 7.5), sharex=True)
     full_valid = full[full['valid'].astype(bool)]
-    axes[0].plot(full['phase_deg'], full['km_N_m'] / 1e6, linewidth=0.7)
+    axes[0].plot(full['phase_deg'], tvms_to_mn(full['km_N_m']), linewidth=0.7)
     axes[0].scatter(full_valid['phase_deg'], full_valid['km_N_m'] / 1e6, s=2, color='#1f77b4')
     axes[1].plot(full['phase_deg'], full['ste_rad'] * 1e3, linewidth=0.7, color='#d62728')
     phase_offset = CRACK_CENTER_PINION_PITCH * pitch
@@ -424,7 +430,7 @@ def plot_outputs(local: pd.DataFrame, full: pd.DataFrame, cycle: pd.DataFrame,
 
     fig, axes = plt.subplots(2, 1, figsize=(11, 7), sharex=True)
     phases = np.linspace(start, end, 1001)
-    for ax, col, scale, label in ((axes[0], 'km_N_m', 1e6, '$k_m$ (MN/m)'),
+    for ax, col, scale, label in ((axes[0], 'km_N_m', 1.0 / N_PER_MN, '$k_m$ (MN/m)'),
                                   (axes[1], 'ste_rad', 1e3, 'STE (mrad)')):
         ref = interpolate_healthy(cycle, phases + 0.5 * pitch, pitch, [col])
         ax.plot(phases, ref[col] * scale, '--', color='#7f7f7f', label='健康周期参考')
@@ -491,7 +497,18 @@ def run(args: argparse.Namespace) -> dict:
             'tooth_size_mm': 0.20, 'root_size_mm': 0.30,
             'body_size_mm': 2.75, 'crack_tip_size_mm': 0.05,
             'note': 'P145因5个零/负面积单元将槽尖局部网格加密至0.025mm；几何与载荷不变',
+            'independence_checks': {
+                'phase_0_deg': {'tvms_relative_change': 0.00811829053792934,
+                                'ste_absolute_change_mrad': -0.0011320884084},
+                'P113_single_tooth_valley_deg': {
+                    'phase_deg': 2.89655172413794,
+                    'tvms_relative_change': 0.0005826890969631293,
+                    'ste_absolute_change_mrad': -0.0001133006728},
+            },
         },
+        'stiffness_interpretation': (
+            'km为齿轮副综合啮合刚度，包含健康小齿轮、赫兹接触与95齿厚轮缘基础柔度；'
+            '单齿区P113相对健康参考TVMS下降15.44%、STE增加18.26%，不宜直接与单齿弯曲刚度经验值20%~30%比较。'),
         'tooth_pitch_deg_pinion': args.tooth_pitch_deg,
         'tooth_pitch_deg_gear': 360.0 / FULL_CYCLE_TEETH,
         'phase_convention': '局部为小齿轮等效相位（裂纹中心0°）；全周期按健康几何映射到0~95齿距，裂纹齿中心15.5齿距',

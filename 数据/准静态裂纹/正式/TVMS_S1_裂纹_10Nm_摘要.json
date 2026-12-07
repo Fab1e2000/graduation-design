@@ -19,8 +19,20 @@
     "root_size_mm": 0.3,
     "body_size_mm": 2.75,
     "crack_tip_size_mm": 0.05,
-    "note": "P145因5个零/负面积单元将槽尖局部网格加密至0.025mm；几何与载荷不变"
+    "note": "P145因5个零/负面积单元将槽尖局部网格加密至0.025mm；几何与载荷不变",
+    "independence_checks": {
+      "phase_0_deg": {
+        "tvms_relative_change": 0.00811829053792934,
+        "ste_absolute_change_mrad": -0.0011320884084
+      },
+      "P113_single_tooth_valley_deg": {
+        "phase_deg": 2.89655172413794,
+        "tvms_relative_change": 0.0005826890969631293,
+        "ste_absolute_change_mrad": -0.0001133006728
+      }
+    }
   },
+  "stiffness_interpretation": "km为齿轮副综合啮合刚度，包含健康小齿轮、赫兹接触与95齿厚轮缘基础柔度；单齿区P113相对健康参考TVMS下降15.44%、STE增加18.26%，不宜直接与单齿弯曲刚度经验值20%~30%比较。",
   "tooth_pitch_deg_pinion": 12.413793103448276,
   "tooth_pitch_deg_gear": 3.789473684210526,
   "phase_convention": "局部为小齿轮等效相位（裂纹中心0°）；全周期按健康几何映射到0~95齿距，裂纹齿中心15.5齿距",

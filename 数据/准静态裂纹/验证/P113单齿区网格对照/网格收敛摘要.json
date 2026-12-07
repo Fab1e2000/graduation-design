@@ -1,0 +1,19 @@
+{
+  "phase_deg": 2.89655172413794,
+  "region": "single-tooth valley",
+  "tip_radius_mm": 0.05,
+  "mesh_050": {
+    "km_N_m": 123732949.83557203,
+    "ste_rad": 0.0001934763324574,
+    "fit_point_count": 19
+  },
+  "mesh_025": {
+    "km_N_m": 123805047.67637631,
+    "ste_rad": 0.0001933630317846,
+    "fit_point_count": 19
+  },
+  "tvms_relative_change": 0.0005826890969631293,
+  "ste_absolute_change_mrad": -0.00011330067280001599,
+  "valid": true,
+  "reached_target_torque": true
+}

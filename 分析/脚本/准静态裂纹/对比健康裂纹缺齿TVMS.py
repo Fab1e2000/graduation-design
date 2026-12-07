@@ -14,6 +14,12 @@ import numpy as np
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[3]
+N_PER_MN = 1.0e6
+
+
+def tvms_to_mn(values):
+    """N/m 转 MN/m；仅用于绘图，不改变输入数据。"""
+    return np.asarray(values, dtype=float) / N_PER_MN
 
 
 def load_series(path: Path, phase_shift_deg: float, pitch: float) -> pd.DataFrame:
@@ -56,7 +62,7 @@ def plot_compare(healthy: Path, crack: Path, missing: Path, output: Path,
     series = [(name, data[np.abs(data.aligned_phase_deg) <= 3 * pitch], color, style)
               for name, data, color, style in series]
     fig, axes = plt.subplots(2, 1, figsize=(10, 6.8), sharex=True)
-    for ax, col, scale, label in ((axes[0], 'km_N_m', 1e6, '线啮合刚度 $k_m$ (MN/m)'),
+    for ax, col, scale, label in ((axes[0], 'km_N_m', 1.0 / N_PER_MN, '线啮合刚度 $k_m$ (MN/m)'),
                                   (axes[1], 'ste_rad', 1e3, 'STE (mrad)')):
         for name, data, color, style in series:
             data = data.sort_values('aligned_phase_deg')
