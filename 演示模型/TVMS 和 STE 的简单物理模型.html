@@ -1,0 +1,1085 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>时变啮合刚度 (TVMS) 与静态传动误差 (STE) 简化物理模型演示</title>
+  <style>
+    :root {
+      --bg: #f3f6fa;
+      --card: rgba(255, 255, 255, 0.94);
+      --border: rgba(15, 23, 42, 0.10);
+      --text: #0f172a;
+      --sub: #475569;
+      --muted: #64748b;
+      --blue: #2563eb;
+      --cyan: #0891b2;
+      --amber: #d97706;
+      --red: #dc2626;
+      --green: #059669;
+      --shadow: 0 10px 28px rgba(15, 23, 42, 0.08);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 1fr 348px;
+      width: 100%; height: 100%;
+    }
+
+    /* Left Main Area: Top Physics Stage + Bottom Synchronized Plots */
+    .main-col {
+      display: grid;
+      grid-template-rows: 1fr 252px;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 46% 42%, #ffffff 0%, #eef2f7 100%);
+    }
+
+    .stage-wrap {
+      position: relative;
+      width: 100%; height: 100%;
+      overflow: hidden;
+    }
+
+    canvas#physics-canvas {
+      width: 100%; height: 100%;
+      display: block;
+    }
+
+    /* Floating Title Card */
+    .top-bar {
+      position: absolute;
+      top: 14px; left: 16px;
+      background: var(--card);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 10px 14px;
+      box-shadow: var(--shadow);
+      z-index: 10;
+    }
+    .top-bar h1 {
+      font-size: 14.5px; font-weight: 650; color: var(--text);
+      display: flex; align-items: center; gap: 8px;
+    }
+    .badge {
+      font-size: 10.5px; font-weight: 600; padding: 2px 8px; border-radius: 999px;
+      background: rgba(37, 99, 235, 0.10); color: var(--blue);
+    }
+    .top-bar p {
+      margin-top: 3px; font-size: 11.5px; color: var(--muted);
+    }
+
+    /* Live State Pill at Top-Right of Stage */
+    .state-pill {
+      position: absolute;
+      top: 14px; right: 16px;
+      background: var(--card);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 9px 13px;
+      box-shadow: var(--shadow);
+      z-index: 10;
+      display: flex; align-items: center; gap: 12px;
+    }
+    .zone-dot {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: var(--blue);
+      box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.18);
+      transition: all 0.18s ease;
+    }
+    .zone-dot.single {
+      background: var(--red);
+      box-shadow: 0 0 0 4px rgba(220, 38, 38, 0.22);
+    }
+    .state-metrics {
+      display: flex; gap: 14px; align-items: baseline;
+    }
+    .metric-item {
+      display: flex; flex-direction: column;
+    }
+    .metric-label {
+      font-size: 10px; color: var(--muted); font-weight: 600;
+    }
+    .metric-val {
+      font-size: 13.5px; font-weight: 700;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--text);
+    }
+    .metric-val.blue { color: var(--blue); }
+    .metric-val.red { color: var(--red); }
+
+    /* Bottom Synchronized Chart Panel */
+    .chart-panel {
+      background: #ffffff;
+      border-top: 1px solid var(--border);
+      padding: 10px 16px 10px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .chart-header {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 12px; font-weight: 650; color: var(--text);
+    }
+    .chart-hint {
+      font-size: 11px; font-weight: 500; color: var(--muted);
+    }
+    .chart-canvas-wrap {
+      flex: 1;
+      position: relative;
+      min-height: 0;
+    }
+    canvas#chart-canvas {
+      width: 100%; height: 100%;
+      display: block;
+      cursor: ew-resize;
+    }
+
+    /* Right Sidebar */
+    .sidebar {
+      background: #ffffff;
+      border-left: 1px solid var(--border);
+      height: 100%;
+      overflow-y: auto;
+      padding: 16px 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .sec-title {
+      font-size: 11px; font-weight: 700; color: var(--muted);
+      letter-spacing: 0.4px; text-transform: uppercase;
+      margin-bottom: 7px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+
+    .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .btn-row.three { grid-template-columns: repeat(3, 1fr); }
+
+    button {
+      appearance: none;
+      border: 1px solid rgba(15, 23, 42, 0.12);
+      background: #f8fafc;
+      color: var(--text);
+      font-size: 12px; font-weight: 500;
+      padding: 6px 8px; border-radius: 7px;
+      cursor: pointer; transition: all 0.15s ease;
+    }
+    button:hover { border-color: rgba(37, 99, 235, 0.45); background: #fff; }
+    button.active { background: var(--blue); border-color: var(--blue); color: #fff; }
+
+    /* Sliders */
+    .slider-group {
+      display: flex; flex-direction: column; gap: 10px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px 11px;
+    }
+    .slider-item {
+      display: flex; flex-direction: column; gap: 4px;
+    }
+    .slider-head {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 12px; color: var(--sub); font-weight: 500;
+    }
+    .slider-val {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11.5px; font-weight: 700; color: var(--blue);
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--blue);
+      cursor: pointer;
+    }
+
+    /* Concept Cards */
+    .concept-list { display: flex; flex-direction: column; gap: 8px; }
+    .concept-card {
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px 11px;
+      background: #fafcff;
+    }
+    .concept-card.tvms { border-left: 3px solid var(--blue); }
+    .concept-card.ste { border-left: 3px solid var(--red); }
+    .concept-card.link { border-left: 3px solid var(--amber); }
+
+    .concept-head {
+      font-size: 12.5px; font-weight: 700; color: var(--text);
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 4px;
+    }
+    .concept-tag {
+      font-size: 10px; font-family: ui-monospace, Menlo, monospace;
+      padding: 1px 6px; border-radius: 4px; font-weight: 600;
+    }
+    .tvms .concept-tag { background: rgba(37, 99, 235, 0.10); color: var(--blue); }
+    .ste .concept-tag { background: rgba(220, 38, 38, 0.10); color: var(--red); }
+    .link .concept-tag { background: rgba(217, 119, 6, 0.12); color: var(--amber); }
+
+    .concept-body {
+      font-size: 11.6px; line-height: 1.58; color: var(--sub);
+    }
+    .formula-box {
+      margin-top: 6px;
+      padding: 6px 8px;
+      background: #f1f5f9;
+      border-radius: 6px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11.5px;
+      color: var(--text);
+      text-align: center;
+    }
+
+    /* Project Mapping Table */
+    .map-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11.3px;
+    }
+    .map-table th, .map-table td {
+      padding: 5px 6px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+    .map-table th {
+      color: var(--muted); font-weight: 650; background: #f8fafc;
+    }
+    .map-table td { color: var(--sub); }
+    .map-table td:last-child { color: var(--text); font-weight: 500; }
+
+    .tip-box {
+      font-size: 11.3px; line-height: 1.55;
+      background: #eff6ff; border: 1px solid #bfdbfe; color: #1e3a8a;
+      padding: 8px 10px; border-radius: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <!-- Left Main Column -->
+    <div class="main-col">
+      <!-- Top Interactive Physics Canvas -->
+      <div class="stage-wrap">
+        <canvas id="physics-canvas"></canvas>
+
+        <div class="top-bar">
+          <h1>
+            双弹簧接力推滑块模型
+            <span class="badge">TVMS &amp; STE 物理本质</span>
+          </h1>
+          <p>主动推车匀速前进 · 两根弹簧（轮齿）交替顶推负载滑块 · 直观观察刚度波动与弹性滞后</p>
+        </div>
+
+        <div class="state-pill">
+          <div class="zone-dot" id="zone-dot"></div>
+          <div class="state-metrics">
+            <div class="metric-item">
+              <span class="metric-label">当前状态</span>
+              <span class="metric-val" id="val-zone">双弹簧并联</span>
+            </div>
+            <div class="metric-item">
+              <span class="metric-label">等效刚度 k_m (TVMS)</span>
+              <span class="metric-val blue" id="val-km">194.2 MN/m</span>
+            </div>
+            <div class="metric-item">
+              <span class="metric-label">静态传动误差 (STE)</span>
+              <span class="metric-val red" id="val-ste">0.123 mrad</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Synchronized TVMS / STE Charts -->
+      <div class="chart-panel">
+        <div class="chart-header">
+          <span>同步周期曲线（一个齿距周期 0° ~ 12.41° · 对应第一级 29/95 健康齿轮副）</span>
+          <span class="chart-hint">在曲线上点击或拖动，可手动定格观察任意相位</span>
+        </div>
+        <div class="chart-canvas-wrap">
+          <canvas id="chart-canvas"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Control & Explanation Sidebar -->
+    <aside class="sidebar">
+      <div>
+        <div class="sec-title"><span>播放与速度控制</span></div>
+        <div class="btn-row" style="margin-bottom:6px;">
+          <button id="btn-play" class="active">暂停动画</button>
+          <button id="btn-jump-single">定格单齿区</button>
+        </div>
+        <div class="btn-row three">
+          <button class="speed-btn" data-speed="0.3">0.3× 慢放</button>
+          <button class="speed-btn active" data-speed="1.0">1.0× 正常</button>
+          <button class="speed-btn" data-speed="2.0">2.0× 快进</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="sec-title"><span>交互物理参数</span></div>
+        <div class="slider-group">
+          <div class="slider-item">
+            <div class="slider-head">
+              <span>啮合相位 φ（一个齿距）</span>
+              <span class="slider-val" id="lbl-phase">0.0°</span>
+            </div>
+            <input type="range" id="sld-phase" min="0" max="1000" value="0" />
+          </div>
+
+          <div class="slider-item">
+            <div class="slider-head">
+              <span>恒定负载扭矩 T（右侧阻力）</span>
+              <span class="slider-val" id="lbl-torque">10.0 N·m</span>
+            </div>
+            <input type="range" id="sld-torque" min="4" max="20" step="0.5" value="10" />
+          </div>
+
+          <div class="slider-item">
+            <div class="slider-head">
+              <span>重合度 ε_α（双/单齿比例）</span>
+              <span class="slider-val" id="lbl-eps">1.746</span>
+            </div>
+            <input type="range" id="sld-eps" min="1.25" max="1.90" step="0.002" value="1.746" />
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="sec-title"><span>30 秒看懂两个概念</span></div>
+        <div class="concept-list">
+          <div class="concept-card tvms">
+            <div class="concept-head">
+              <span>时变啮合刚度 (TVMS)</span>
+              <span class="concept-tag">k(φ) 周期变化</span>
+            </div>
+            <div class="concept-body">
+              两根弹簧<b>同时顶推</b>滑块时（双齿区），并联变硬，总刚度高；当其中一根脱开，只剩<b>单根弹簧</b>独扛载荷时（单齿区），系统瞬间变软。刚度随位置周期性高低切换，就是 TVMS。
+            </div>
+          </div>
+
+          <div class="concept-card ste">
+            <div class="concept-head">
+              <span>静态传动误差 (STE)</span>
+              <span class="concept-tag">δ(φ) = F / k(φ)</span>
+            </div>
+            <div class="concept-body">
+              只要滑块受阻力 <b>F</b>，弹簧就会被压缩，导致<b>实际滑块</b>比<b>理想刚体虚影</b>落后一段距离 <b>δ</b>。单齿区弹簧更软、压得更短，滑块就“掉队”更多——这个弹性落后量就是 STE。
+            </div>
+            <div class="formula-box">STE = δ(φ) = F / k(φ)</div>
+          </div>
+
+          <div class="concept-card link">
+            <div class="concept-head">
+              <span>为什么它是振动根源？</span>
+              <span class="concept-tag">内部激励</span>
+            </div>
+            <div class="concept-body">
+              即使主动端完全匀速、负载完全恒定，滑块也会随着弹簧“2根↔1根”交替而周期性地<b>微幅滞后—追回</b>。转速加快时，这种周期弹性波动就会激发出强烈的啮合频率振动。
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="sec-title"><span>与第一级 29/95 齿轮副对照</span></div>
+        <table class="map-table">
+          <thead>
+            <tr><th>简化模型部件</th><th>毕业设计齿轮对应</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>主动推车匀速移动</td><td>SS1.5-29 主动轮匀速转动</td></tr>
+            <tr><td>弹簧 A / 弹簧 B</td><td>相邻两对啮合轮齿</td></tr>
+            <tr><td>双弹簧 / 单弹簧区间</td><td>ε_α=1.746（75% 双齿 / 25% 单齿）</td></tr>
+            <tr><td>右侧恒定阻力 F</td><td>10 N·m 恒定负载（F_n ≈ 489 N）</td></tr>
+            <tr><td>滑块落后虚影 δ</td><td>STE（均值 0.130 / 峰值 0.165 mrad）</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="tip-box">
+        <b>试一试：</b>拖动<b>负载扭矩 T</b>滑块，你会发现上方 TVMS 曲线几乎不变（结构自身刚度决定），而下方 STE 曲线成正比放大；拖动<b>重合度 ε_α</b>，则会直接改变单齿“凹坑”的宽窄。
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    // ==================== Physical Parameters (Matched to Stage-1 29/95 Gear) ====================
+    const TOOTH_PITCH_DEG = 360 / 29; // 12.4138 deg
+    const RB1_M = (1.5 * 29 / 2) * Math.cos(20 * Math.PI / 180) / 1000; // 0.020438 m
+
+    let phase = 0.0;          // Normalized phase in [0, 1)
+    let playing = true;
+    let speedMul = 1.0;
+    let torqueNm = 10.0;      // Default 10 N·m
+    let contactRatio = 1.746; // Default Stage-1 29/95 contact ratio
+
+    // Single-tooth zone centered at phase = 0.72 (~8.9 deg), matching project TVMS_STE plot
+    const SINGLE_CENTER = 0.72;
+
+    // Smooth step helper
+    function smoothstep(edge0, edge1, x) {
+      const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+      return t * t * (3 - 2 * t);
+    }
+
+    // Compute normalized engagement [0..1] of Spring B (the one that disengages in single-tooth zone)
+    function getSpringBEngagement(phi, eps) {
+      const singleWidth = Math.max(0.06, Math.min(0.75, 2.0 - eps));
+      const halfW = singleWidth / 2;
+      const trans = 0.032; // smooth load transfer zone
+
+      // Circular distance from SINGLE_CENTER
+      let d = Math.abs(phi - SINGLE_CENTER);
+      if (d > 0.5) d = 1.0 - d;
+
+      // 0 inside single-tooth zone, 1 in double-tooth zone
+      return smoothstep(halfW - trans, halfW + trans, d);
+    }
+
+    // Compute physical TVMS (MN/m) and STE (mrad, um) at given phase
+    function evaluatePhysics(phi, eps, T) {
+      const engB = getSpringBEngagement(phi, eps);
+      // Slight realistic contact-position arch in double-tooth zone (191 ~ 197 MN/m)
+      const arch = 3.2 * Math.sin(Math.PI * ((phi + 0.15) % 1));
+      const kSingle = 145.4;                // MN/m (project single-tooth valley)
+      const kDouble = 194.2 + arch;         // MN/m (project double-tooth plateau)
+      const km_MNm = kSingle + (kDouble - kSingle) * engB;
+
+      // Line load Fn = T / rb1
+      const Fn = T / RB1_M;                 // Newtons (~489.3 N at 10 N·m)
+      const delta_m = Fn / (km_MNm * 1e6);  // meters
+      const ste_um = delta_m * 1e6;         // micrometers
+      const ste_mrad = (delta_m / RB1_M) * 1000; // mrad
+
+      return {
+        engB,
+        inSingle: engB < 0.5,
+        km_MNm,
+        Fn,
+        ste_um,
+        ste_mrad
+      };
+    }
+
+    // ==================== Canvases & Resize ====================
+    const pCanvas = document.getElementById('physics-canvas');
+    const pctx = pCanvas.getContext('2d');
+    const cCanvas = document.getElementById('chart-canvas');
+    const cctx = cCanvas.getContext('2d');
+
+    function resizeAll() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      pCanvas.width = pCanvas.clientWidth * dpr;
+      pCanvas.height = pCanvas.clientHeight * dpr;
+      pctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      cCanvas.width = cCanvas.clientWidth * dpr;
+      cCanvas.height = cCanvas.clientHeight * dpr;
+      cctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resizeAll);
+    resizeAll();
+
+    // ==================== Drawing Helpers ====================
+    function drawRoundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, r);
+    }
+
+    function drawArrow(ctx, x1, y1, x2, y2, color, lineWidth = 2.2, headLen = 9) {
+      const ang = Math.atan2(y2 - y1, x2 - x1);
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = lineWidth;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - headLen * Math.cos(ang - 0.42), y2 - headLen * Math.sin(ang - 0.42));
+      ctx.lineTo(x2 - headLen * Math.cos(ang + 0.42), y2 - headLen * Math.sin(ang + 0.42));
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawDoubleArrow(ctx, x1, y1, x2, y2, color) {
+      if (Math.abs(x2 - x1) < 12) {
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+        ctx.restore();
+        return;
+      }
+      drawArrow(ctx, (x1 + x2) / 2, y1, x1, y1, color, 2.0, 7);
+      drawArrow(ctx, (x1 + x2) / 2, y1, x2, y2, color, 2.0, 7);
+    }
+
+    function drawCoilSpring(ctx, x1, y, x2, coils, amp, color, lineWidth, alpha = 1.0) {
+      const len = x2 - x1;
+      if (len < 16) return;
+      const lead = Math.min(18, len * 0.15);
+      const body = len - lead * 2;
+
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = color;
+      ctx.lineWidth = lineWidth;
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+
+      ctx.beginPath();
+      ctx.moveTo(x1, y);
+      ctx.lineTo(x1 + lead, y);
+      for (let i = 0; i < coils; i++) {
+        const xa = x1 + lead + (body * (i + 0.25)) / coils;
+        const xb = x1 + lead + (body * (i + 0.75)) / coils;
+        ctx.lineTo(xa, y - amp);
+        ctx.lineTo(xb, y + amp);
+      }
+      ctx.lineTo(x2 - lead, y);
+      ctx.lineTo(x2, y);
+      ctx.stroke();
+
+      // Contact pad cap on the right tip
+      ctx.fillStyle = color;
+      ctx.fillRect(x2 - 4, y - 9, 4, 18);
+      ctx.restore();
+    }
+
+    // ==================== Render Top Physics Stage ====================
+    let trackOffset = 0;
+
+    function renderPhysicsStage(phys) {
+      const W = pCanvas.clientWidth;
+      const H = pCanvas.clientHeight;
+      pctx.clearRect(0, 0, W, H);
+
+      // Base vertical layout
+      const trackY = Math.max(H * 0.74, 248);
+      const blockH = 100;
+      const blockTop = trackY - blockH - 12;
+      const springAY = blockTop + 27;
+      const springBY = blockTop + blockH - 27;
+
+      // Horizontal geometry centered cleanly
+      const centerX = W * 0.46;
+      const pusherW = 86;
+      const pusherX = Math.max(40, centerX - 245);
+      const pusherRight = pusherX + pusherW;
+
+      // Free spring length (zero-load ideal rigid length)
+      const freeSpringLen = Math.min(200, Math.max(135, W * 0.20));
+
+      // Exaggerated visual compression proportional to STE (so user clearly sees deformation!)
+      const compPx = Math.min(freeSpringLen - 58, Math.max(12, phys.ste_mrad * 330));
+
+      const blockW = 112;
+      const idealBlockX = pusherRight + freeSpringLen;         // If spring were infinitely stiff
+      const actualBlockX = idealBlockX - compPx;               // Actual block lags behind by STE!
+
+      // ---- 1. Moving Ground Track & Scale Ticks (shows constant forward motion) ----
+      pctx.save();
+      pctx.fillStyle = '#e2e8f0';
+      pctx.fillRect(0, trackY, W, H - trackY);
+      pctx.strokeStyle = '#94a3b8';
+      pctx.lineWidth = 2;
+      pctx.beginPath();
+      pctx.moveTo(0, trackY);
+      pctx.lineTo(W, trackY);
+      pctx.stroke();
+
+      // Moving ruler ticks (moves left to convey pusher traveling steadily right)
+      const tickStep = 36;
+      const shift = (trackOffset % tickStep);
+      pctx.strokeStyle = 'rgba(100, 116, 139, 0.45)';
+      pctx.lineWidth = 1.2;
+      for (let x = -shift; x < W + tickStep; x += tickStep) {
+        pctx.beginPath();
+        pctx.moveTo(x, trackY);
+        pctx.lineTo(x, trackY + 9);
+        pctx.stroke();
+      }
+      pctx.fillStyle = '#64748b';
+      pctx.font = '500 11px -apple-system, sans-serif';
+      pctx.fillText('随动参考系 · 主动推车匀速前进（忽略惯性，准静态平衡）', 18, trackY + 28);
+      pctx.restore();
+
+      // ---- 2. Constant Resistance Load Actuator on Right (pushing left with force F) ----
+      const wallX = Math.min(W - 44, idealBlockX + blockW + 118);
+      const pistonY = blockTop + blockH / 2;
+
+      pctx.save();
+      // Fixed load actuator housing on right
+      pctx.fillStyle = '#f1f5f9';
+      pctx.strokeStyle = '#64748b';
+      pctx.lineWidth = 1.6;
+      drawRoundRect(pctx, wallX - 24, pistonY - 26, 24, 52, 5);
+      pctx.fill();
+      pctx.stroke();
+
+      // Hatch on right wall
+      pctx.strokeStyle = '#94a3b8';
+      pctx.lineWidth = 1.2;
+      for (let hy = pistonY - 24; hy <= pistonY + 24; hy += 8) {
+        pctx.beginPath();
+        pctx.moveTo(wallX, hy);
+        pctx.lineTo(wallX + 8, hy + 6);
+        pctx.stroke();
+      }
+
+      // Rod pushing left onto the block
+      pctx.strokeStyle = '#b45309';
+      pctx.lineWidth = 4;
+      pctx.beginPath();
+      pctx.moveTo(wallX - 24, pistonY);
+      pctx.lineTo(actualBlockX + blockW + 2, pistonY);
+      pctx.stroke();
+
+      // Prominent Force Arrow F (pushing left, constant load)
+      drawArrow(pctx, wallX - 28, pistonY - 38, actualBlockX + blockW + 12, pistonY - 38, '#d97706', 2.6, 10);
+      pctx.fillStyle = '#b45309';
+      pctx.font = '700 12.5px -apple-system, sans-serif';
+      pctx.textAlign = 'center';
+      pctx.fillText(`恒定阻力 F = ${phys.Fn.toFixed(0)} N`, (wallX - 28 + actualBlockX + blockW + 12) / 2, pistonY - 48);
+      pctx.font = '500 11px -apple-system, sans-serif';
+      pctx.fillStyle = '#92400e';
+      pctx.fillText(`(对应 T = ${torqueNm.toFixed(1)} N·m)`, (wallX - 28 + actualBlockX + blockW + 12) / 2, pistonY - 64);
+      pctx.restore();
+
+      // ---- 3. Ideal Rigid Ghost Block (Zero Deformation Reference) ----
+      pctx.save();
+      pctx.setLineDash([6, 4]);
+      pctx.strokeStyle = 'rgba(100, 116, 139, 0.72)';
+      pctx.fillStyle = 'rgba(148, 163, 184, 0.12)';
+      pctx.lineWidth = 1.8;
+      drawRoundRect(pctx, idealBlockX, blockTop, blockW, blockH, 9);
+      pctx.fill();
+      pctx.stroke();
+      pctx.setLineDash([]);
+
+      pctx.fillStyle = '#64748b';
+      pctx.font = '600 11.5px -apple-system, sans-serif';
+      pctx.textAlign = 'center';
+      pctx.fillText('理想刚体位置', idealBlockX + blockW / 2, blockTop - 10);
+      pctx.font = '500 10.5px -apple-system, sans-serif';
+      pctx.fillText('(若弹簧无限硬)', idealBlockX + blockW / 2, blockTop + 20);
+      pctx.restore();
+
+      // ---- 4. Driving Pusher Cart (Left) ----
+      pctx.save();
+      const gradP = pctx.createLinearGradient(pusherX, blockTop, pusherX, blockTop + blockH);
+      gradP.addColorStop(0, '#3b82f6');
+      gradP.addColorStop(1, '#1d4ed8');
+      pctx.fillStyle = gradP;
+      drawRoundRect(pctx, pusherX, blockTop, pusherW, blockH, 10);
+      pctx.fill();
+
+      // Wheels under pusher
+      for (const wx of [pusherX + 20, pusherX + pusherW - 20]) {
+        pctx.fillStyle = '#334155';
+        pctx.beginPath();
+        pctx.arc(wx, trackY - 6, 7, 0, Math.PI * 2);
+        pctx.fill();
+        pctx.fillStyle = '#cbd5e1';
+        pctx.beginPath();
+        pctx.arc(wx, trackY - 6, 2.5, 0, Math.PI * 2);
+        pctx.fill();
+      }
+
+      pctx.fillStyle = '#ffffff';
+      pctx.font = '700 13px -apple-system, sans-serif';
+      pctx.textAlign = 'center';
+      pctx.fillText('主动推车', pusherX + pusherW / 2, blockTop + 46);
+      pctx.font = '500 10.5px -apple-system, sans-serif';
+      pctx.fillStyle = 'rgba(255,255,255,0.88)';
+      pctx.fillText('匀速推动 →', pusherX + pusherW / 2, blockTop + 66);
+      pctx.restore();
+
+      // ---- 5. Two Relay Springs (Tooth Pair A & Tooth Pair B) ----
+      const engB = phys.engB;
+      const inSingle = phys.inSingle;
+
+      // Spring A: always engaged during this phase window
+      const colA = inSingle ? '#dc2626' : '#2563eb';
+      drawCoilSpring(pctx, pusherRight, springAY, actualBlockX, 9, 11, colA, inSingle ? 3.2 : 2.5, 1.0);
+
+      // Force share label on Spring A
+      pctx.save();
+      pctx.font = '600 11px -apple-system, sans-serif';
+      pctx.textAlign = 'center';
+      pctx.fillStyle = colA;
+      const shareA = (1 / (1 + engB)) * 100;
+      pctx.fillText(
+        inSingle ? `弹簧 A（独自承重 100% F！）` : `弹簧 A（分担 ${shareA.toFixed(0)}% F）`,
+        (pusherRight + actualBlockX) / 2,
+        springAY - 18
+      );
+      pctx.restore();
+
+      // Spring B: engages in double-tooth zone, retracts & detaches in single-tooth zone!
+      const springBRight = actualBlockX - (1 - engB) * 34; // Visually retracts away from block when disengaged
+      const colB = engB > 0.15 ? '#0891b2' : '#94a3b8';
+      const alphaB = 0.30 + 0.70 * engB;
+      drawCoilSpring(pctx, pusherRight, springBY, springBRight, 9, 11, colB, engB > 0.5 ? 2.5 : 1.9, alphaB);
+
+      pctx.save();
+      pctx.font = '600 11px -apple-system, sans-serif';
+      pctx.textAlign = 'center';
+      pctx.fillStyle = engB > 0.15 ? '#0e7490' : '#94a3b8';
+      const shareB = (engB / (1 + engB)) * 100;
+      pctx.fillText(
+        engB < 0.15 ? '弹簧 B（已脱开，不承载）' : `弹簧 B（分担 ${shareB.toFixed(0)}% F）`,
+        (pusherRight + springBRight) / 2,
+        springBY + 27
+      );
+      pctx.restore();
+
+      // ---- 6. Actual Driven Block ----
+      pctx.save();
+      const gradB = pctx.createLinearGradient(actualBlockX, blockTop, actualBlockX, blockTop + blockH);
+      if (inSingle) {
+        gradB.addColorStop(0, '#fef3c7');
+        gradB.addColorStop(1, '#fde68a');
+      } else {
+        gradB.addColorStop(0, '#ffffff');
+        gradB.addColorStop(1, '#f1f5f9');
+      }
+      pctx.fillStyle = gradB;
+      pctx.strokeStyle = inSingle ? '#d97706' : '#334155';
+      pctx.lineWidth = inSingle ? 2.4 : 2.0;
+      drawRoundRect(pctx, actualBlockX, blockTop, blockW, blockH, 9);
+      pctx.fill();
+      pctx.stroke();
+
+      // Wheels under driven block
+      for (const wx of [actualBlockX + 24, actualBlockX + blockW - 24]) {
+        pctx.fillStyle = '#475569';
+        pctx.beginPath();
+        pctx.arc(wx, trackY - 6, 7, 0, Math.PI * 2);
+        pctx.fill();
+        pctx.fillStyle = '#e2e8f0';
+        pctx.beginPath();
+        pctx.arc(wx, trackY - 6, 2.5, 0, Math.PI * 2);
+        pctx.fill();
+      }
+
+      pctx.fillStyle = '#0f172a';
+      pctx.font = '700 13px -apple-system, sans-serif';
+      pctx.textAlign = 'center';
+      pctx.fillText('从动滑块', actualBlockX + blockW / 2, blockTop + 45);
+      pctx.font = '500 10.5px -apple-system, sans-serif';
+      pctx.fillStyle = '#475569';
+      pctx.fillText('(实际到达位置)', actualBlockX + blockW / 2, blockTop + 65);
+      pctx.restore();
+
+      // ---- 7. STE Dimension Callout (Lag between Actual Block & Ideal Ghost Block) ----
+      const dimY = blockTop - 38;
+      const actualEdge = actualBlockX + blockW;
+      const idealEdge = idealBlockX + blockW;
+
+      pctx.save();
+      // Vertical leader lines
+      pctx.strokeStyle = 'rgba(220, 38, 38, 0.55)';
+      pctx.lineWidth = 1.2;
+      pctx.setLineDash([3, 3]);
+      pctx.beginPath();
+      pctx.moveTo(actualEdge, blockTop);
+      pctx.lineTo(actualEdge, dimY - 6);
+      pctx.moveTo(idealEdge, blockTop);
+      pctx.lineTo(idealEdge, dimY - 6);
+      pctx.stroke();
+      pctx.setLineDash([]);
+
+      // Red double arrow showing STE lag
+      drawDoubleArrow(pctx, actualEdge, dimY, idealEdge, dimY, '#dc2626');
+
+      // Label pill above STE arrow
+      const midX = (actualEdge + idealEdge) / 2;
+      const steText = `落后量 STE = ${phys.ste_mrad.toFixed(3)} mrad (${phys.ste_um.toFixed(2)} μm)`;
+      pctx.font = '700 12px -apple-system, sans-serif';
+      const tw = pctx.measureText(steText).width + 16;
+      pctx.fillStyle = inSingle ? '#fee2e2' : '#fff1f2';
+      pctx.strokeStyle = '#fca5a5';
+      pctx.lineWidth = 1.2;
+      drawRoundRect(pctx, midX - tw / 2, dimY - 30, tw, 22, 6);
+      pctx.fill();
+      pctx.stroke();
+
+      pctx.fillStyle = '#b91c1c';
+      pctx.textAlign = 'center';
+      pctx.fillText(steText, midX, dimY - 15);
+      pctx.restore();
+    }
+
+    // ==================== Render Bottom Synchronized TVMS & STE Charts ====================
+    const PAD_L = 62, PAD_R = 18, PAD_T = 10, PAD_B = 22, GAP_Y = 16;
+
+    function renderCharts(currPhys) {
+      const W = cCanvas.clientWidth;
+      const H = cCanvas.clientHeight;
+      cctx.clearRect(0, 0, W, H);
+
+      const plotW = W - PAD_L - PAD_R;
+      const eachH = (H - PAD_T - PAD_B - GAP_Y) / 2;
+      const topY0 = PAD_T;
+      const botY0 = PAD_T + eachH + GAP_Y;
+
+      const N = 140;
+      const pts = [];
+      for (let i = 0; i <= N; i++) {
+        const p = i / N;
+        pts.push({ p, ...evaluatePhysics(p, contactRatio, torqueNm) });
+      }
+
+      // Dynamic Y scales
+      const kmMin = 135, kmMax = 208;
+      const steMin = 0.0, steMax = Math.max(0.20, (torqueNm / 10) * 0.185);
+
+      // Highlight single-tooth zone background band in both subplots
+      const singleWidth = Math.max(0.06, Math.min(0.75, 2.0 - contactRatio));
+      const xStart = PAD_L + Math.max(0, SINGLE_CENTER - singleWidth / 2) * plotW;
+      const xEnd = PAD_L + Math.min(1, SINGLE_CENTER + singleWidth / 2) * plotW;
+
+      for (const y0 of [topY0, botY0]) {
+        // Subplot background
+        cctx.fillStyle = '#f8fafc';
+        cctx.fillRect(PAD_L, y0, plotW, eachH);
+
+        // Single-tooth shaded band
+        cctx.fillStyle = 'rgba(220, 38, 38, 0.08)';
+        cctx.fillRect(xStart, y0, xEnd - xStart, eachH);
+
+        // Border
+        cctx.strokeStyle = 'rgba(15, 23, 42, 0.14)';
+        cctx.lineWidth = 1;
+        cctx.strokeRect(PAD_L, y0, plotW, eachH);
+      }
+
+      // Band text label
+      cctx.fillStyle = 'rgba(185, 28, 28, 0.78)';
+      cctx.font = '600 10px -apple-system, sans-serif';
+      cctx.textAlign = 'center';
+      cctx.fillText('单齿区（变软）', (xStart + xEnd) / 2, topY0 + 13);
+
+      // Horizontal grid & Y labels for TVMS
+      cctx.font = '500 10px ui-monospace, Menlo, monospace';
+      cctx.textAlign = 'right';
+      for (const v of [145, 170, 195]) {
+        const y = topY0 + eachH - ((v - kmMin) / (kmMax - kmMin)) * eachH;
+        cctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+        cctx.beginPath();
+        cctx.moveTo(PAD_L, y);
+        cctx.lineTo(PAD_L + plotW, y);
+        cctx.stroke();
+        cctx.fillStyle = '#64748b';
+        cctx.fillText(`${v}`, PAD_L - 6, y + 3.5);
+      }
+
+      // Horizontal grid & Y labels for STE
+      const steTicks = [0.05, 0.10, 0.15, 0.20, 0.25, 0.30].filter(v => v <= steMax);
+      for (const v of steTicks) {
+        const y = botY0 + eachH - ((v - steMin) / (steMax - steMin)) * eachH;
+        cctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+        cctx.beginPath();
+        cctx.moveTo(PAD_L, y);
+        cctx.lineTo(PAD_L + plotW, y);
+        cctx.stroke();
+        cctx.fillStyle = '#64748b';
+        cctx.fillText(v.toFixed(2), PAD_L - 6, y + 3.5);
+      }
+
+      // Axis titles
+      cctx.save();
+      cctx.fillStyle = '#2563eb';
+      cctx.font = '700 10.5px -apple-system, sans-serif';
+      cctx.textAlign = 'left';
+      cctx.fillText('TVMS 刚度 (MN/m)', PAD_L + 8, topY0 + 14);
+      cctx.fillStyle = '#dc2626';
+      cctx.fillText('STE 传动误差 (mrad)', PAD_L + 8, botY0 + 14);
+      cctx.restore();
+
+      // X-axis ticks (deg)
+      cctx.fillStyle = '#64748b';
+      cctx.font = '500 10px ui-monospace, Menlo, monospace';
+      cctx.textAlign = 'center';
+      for (let d = 0; d <= 12; d += 2) {
+        const x = PAD_L + (d / TOOTH_PITCH_DEG) * plotW;
+        cctx.fillText(`${d}°`, x, botY0 + eachH + 14);
+      }
+
+      // Draw TVMS curve (Blue)
+      cctx.strokeStyle = '#2563eb';
+      cctx.lineWidth = 2.2;
+      cctx.beginPath();
+      for (let i = 0; i <= N; i++) {
+        const x = PAD_L + pts[i].p * plotW;
+        const y = topY0 + eachH - ((pts[i].km_MNm - kmMin) / (kmMax - kmMin)) * eachH;
+        if (i === 0) cctx.moveTo(x, y);
+        else cctx.lineTo(x, y);
+      }
+      cctx.stroke();
+
+      // Draw STE curve (Red)
+      cctx.strokeStyle = '#dc2626';
+      cctx.lineWidth = 2.2;
+      cctx.beginPath();
+      for (let i = 0; i <= N; i++) {
+        const x = PAD_L + pts[i].p * plotW;
+        const y = botY0 + eachH - ((pts[i].ste_mrad - steMin) / (steMax - steMin)) * eachH;
+        if (i === 0) cctx.moveTo(x, y);
+        else cctx.lineTo(x, y);
+      }
+      cctx.stroke();
+
+      // Current Phase Cursor Line & Dots
+      const curX = PAD_L + phase * plotW;
+      cctx.save();
+      cctx.strokeStyle = '#0f172a';
+      cctx.lineWidth = 1.4;
+      cctx.setLineDash([4, 3]);
+      cctx.beginPath();
+      cctx.moveTo(curX, topY0);
+      cctx.lineTo(curX, botY0 + eachH);
+      cctx.stroke();
+      cctx.setLineDash([]);
+
+      const curKmY = topY0 + eachH - ((currPhys.km_MNm - kmMin) / (kmMax - kmMin)) * eachH;
+      const curSteY = botY0 + eachH - ((currPhys.ste_mrad - steMin) / (steMax - steMin)) * eachH;
+
+      // Blue dot on TVMS
+      cctx.fillStyle = '#2563eb';
+      cctx.beginPath();
+      cctx.arc(curX, curKmY, 4.8, 0, Math.PI * 2);
+      cctx.fill();
+      cctx.strokeStyle = '#ffffff';
+      cctx.lineWidth = 1.8;
+      cctx.stroke();
+
+      // Red dot on STE
+      cctx.fillStyle = '#dc2626';
+      cctx.beginPath();
+      cctx.arc(curX, curSteY, 4.8, 0, Math.PI * 2);
+      cctx.fill();
+      cctx.strokeStyle = '#ffffff';
+      cctx.lineWidth = 1.8;
+      cctx.stroke();
+      cctx.restore();
+    }
+
+    // ==================== Update HUD & Main Loop ====================
+    const elZoneDot = document.getElementById('zone-dot');
+    const elValZone = document.getElementById('val-zone');
+    const elValKm = document.getElementById('val-km');
+    const elValSte = document.getElementById('val-ste');
+    const sldPhase = document.getElementById('sld-phase');
+    const lblPhase = document.getElementById('lbl-phase');
+
+    function updateHUD(phys) {
+      if (phys.inSingle) {
+        elZoneDot.classList.add('single');
+        elValZone.textContent = '单弹簧独扛 (单齿区)';
+        elValZone.style.color = '#dc2626';
+      } else {
+        elZoneDot.classList.remove('single');
+        elValZone.textContent = '双弹簧并联 (双齿区)';
+        elValZone.style.color = '#2563eb';
+      }
+      elValKm.textContent = `${phys.km_MNm.toFixed(1)} MN/m`;
+      elValSte.textContent = `${phys.ste_mrad.toFixed(3)} mrad`;
+      sldPhase.value = Math.round(phase * 1000);
+      lblPhase.textContent = `${(phase * TOOTH_PITCH_DEG).toFixed(2)}°`;
+    }
+
+    let lastTs = performance.now();
+    function tick(ts) {
+      requestAnimationFrame(tick);
+      const dt = Math.min((ts - lastTs) / 1000, 0.05);
+      lastTs = ts;
+
+      if (playing) {
+        const dPhase = dt * 0.16 * speedMul; // ~6.25 seconds per full tooth cycle at 1.0x
+        phase = (phase + dPhase) % 1.0;
+        trackOffset += dPhase * 220;
+      }
+
+      const phys = evaluatePhysics(phase, contactRatio, torqueNm);
+      updateHUD(phys);
+      renderPhysicsStage(phys);
+      renderCharts(phys);
+    }
+    requestAnimationFrame(tick);
+
+    // ==================== Interactive Controls ====================
+    const btnPlay = document.getElementById('btn-play');
+    function setPlaying(state) {
+      playing = state;
+      btnPlay.textContent = playing ? '暂停动画' : '继续播放';
+      btnPlay.classList.toggle('active', playing);
+    }
+    btnPlay.addEventListener('click', () => setPlaying(!playing));
+
+    document.getElementById('btn-jump-single').addEventListener('click', () => {
+      setPlaying(false);
+      phase = SINGLE_CENTER;
+    });
+
+    document.querySelectorAll('.speed-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.speed-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        speedMul = parseFloat(btn.dataset.speed);
+      });
+    });
+
+    sldPhase.addEventListener('input', e => {
+      setPlaying(false);
+      phase = parseInt(e.target.value, 10) / 1000;
+    });
+
+    document.getElementById('sld-torque').addEventListener('input', e => {
+      torqueNm = parseFloat(e.target.value);
+      document.getElementById('lbl-torque').textContent = `${torqueNm.toFixed(1)} N·m`;
+    });
+
+    document.getElementById('sld-eps').addEventListener('input', e => {
+      contactRatio = parseFloat(e.target.value);
+      document.getElementById('lbl-eps').textContent = contactRatio.toFixed(3);
+    });
+
+    // Click or drag directly on bottom chart to scrub phase
+    let scrubbing = false;
+    function scrubFromMouse(e) {
+      const rect = cCanvas.getBoundingClientRect();
+      const plotW = rect.width - PAD_L - PAD_R;
+      const rel = (e.clientX - rect.left - PAD_L) / plotW;
+      phase = Math.max(0, Math.min(0.999, rel));
+      setPlaying(false);
+    }
+    cCanvas.addEventListener('mousedown', e => { scrubbing = true; scrubFromMouse(e); });
+    window.addEventListener('mousemove', e => { if (scrubbing) scrubFromMouse(e); });
+    window.addEventListener('mouseup', () => { scrubbing = false; });
+  </script>
+</body>
+</html>
