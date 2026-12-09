@@ -1,0 +1,1148 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>第一级直齿轮副（29/95）6-DOF 集中参数动力学模型交互演示</title>
+  <style>
+    :root {
+      --bg: #f3f6fa;
+      --card: rgba(255, 255, 255, 0.94);
+      --border: rgba(15, 23, 42, 0.10);
+      --text: #0f172a;
+      --sub: #475569;
+      --muted: #64748b;
+      --blue: #2563eb;
+      --cyan: #0891b2;
+      --amber: #d97706;
+      --red: #dc2626;
+      --green: #059669;
+      --violet: #7c3aed;
+      --shadow: 0 10px 28px rgba(15, 23, 42, 0.08);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 1fr 356px;
+      width: 100%; height: 100%;
+    }
+
+    .main-col {
+      display: grid;
+      grid-template-rows: 1fr 248px;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 46% 42%, #ffffff 0%, #eef2f7 100%);
+    }
+
+    .stage-wrap {
+      position: relative;
+      width: 100%; height: 100%;
+      overflow: hidden;
+    }
+
+    canvas#stage-canvas {
+      width: 100%; height: 100%;
+      display: block;
+    }
+
+    .top-bar {
+      position: absolute;
+      top: 14px; left: 16px;
+      background: var(--card);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 10px 14px;
+      box-shadow: var(--shadow);
+      z-index: 10;
+      max-width: 470px;
+    }
+    .top-bar h1 {
+      font-size: 14.5px; font-weight: 700; color: var(--text);
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    }
+    .badge {
+      font-size: 10.5px; font-weight: 600; padding: 2px 8px; border-radius: 999px;
+      background: rgba(37, 99, 235, 0.10); color: var(--blue);
+    }
+    .badge.fault-crack { background: rgba(217, 119, 6, 0.14); color: var(--amber); }
+    .badge.fault-missing { background: rgba(220, 38, 38, 0.14); color: var(--red); }
+    .badge.fault-healthy { background: rgba(5, 150, 105, 0.14); color: var(--green); }
+    .top-bar p {
+      margin-top: 3px; font-size: 11.5px; color: var(--muted); line-height: 1.45;
+    }
+
+    .legend-bar {
+      position: absolute;
+      bottom: 12px; left: 16px;
+      background: var(--card);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 6px 12px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+      display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+      font-size: 11px; color: var(--sub);
+      z-index: 10;
+    }
+    .leg-item { display: flex; align-items: center; gap: 5px; }
+    .leg-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+
+    .fault-pill {
+      position: absolute;
+      top: 14px; right: 16px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      box-shadow: var(--shadow);
+      font-size: 11.5px;
+      z-index: 10;
+      display: flex; flex-direction: column; gap: 3px;
+      min-width: 185px;
+    }
+    .fault-pill .row { display: flex; justify-content: space-between; gap: 12px; }
+    .fault-pill .lbl { color: var(--muted); }
+    .fault-pill .val { font-weight: 650; font-variant-numeric: tabular-nums; }
+
+    .plots-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      padding: 10px 14px 12px 14px;
+      background: #e9eff7;
+      border-top: 1px solid var(--border);
+    }
+    .plot-card {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      display: flex; flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.04);
+    }
+    .plot-head {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 6px 10px;
+      border-bottom: 1px solid rgba(15, 23, 42, 0.06);
+      font-size: 11.5px; font-weight: 600; color: var(--text);
+    }
+    .plot-tabs { display: flex; gap: 4px; }
+    .plot-tab {
+      border: 1px solid var(--border);
+      background: #f8fafc; color: var(--sub);
+      border-radius: 6px; padding: 2px 7px; font-size: 10.5px; cursor: pointer;
+    }
+    .plot-tab.active { background: var(--blue); color: #fff; border-color: var(--blue); }
+    .plot-body { flex: 1; position: relative; min-height: 0; }
+    .plot-body canvas { width: 100%; height: 100%; display: block; }
+
+    .sidebar {
+      background: #ffffff;
+      border-left: 1px solid var(--border);
+      height: 100%;
+      overflow-y: auto;
+      padding: 14px 14px 20px 14px;
+      display: flex; flex-direction: column; gap: 12px;
+    }
+
+    .sec {
+      background: #f8fafc;
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .sec-title {
+      font-size: 12px; font-weight: 700; color: var(--text);
+      margin-bottom: 8px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .sec-title span.sub { font-size: 10.5px; font-weight: 500; color: var(--muted); }
+
+    .btn-group {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+    }
+    .btn {
+      border: 1px solid rgba(15, 23, 42, 0.14);
+      background: #ffffff; color: var(--sub);
+      border-radius: 8px; padding: 6px 8px;
+      font-size: 11.5px; font-weight: 600;
+      cursor: pointer; transition: all 0.15s ease;
+      text-align: center;
+    }
+    .btn:hover { border-color: var(--blue); color: var(--blue); }
+    .btn.active-healthy { background: #059669; color: #fff; border-color: #059669; }
+    .btn.active-crack { background: #d97706; color: #fff; border-color: #d97706; }
+    .btn.active-missing { background: #dc2626; color: #fff; border-color: #dc2626; }
+    .btn.active-blue { background: var(--blue); color: #fff; border-color: var(--blue); }
+    .btn.primary { background: var(--blue); color: #fff; border-color: var(--blue); }
+    .btn.primary:hover { background: #1d4ed8; }
+
+    .ctrl-row { margin-bottom: 8px; }
+    .ctrl-row:last-child { margin-bottom: 0; }
+    .ctrl-head {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 11.5px; color: var(--sub); margin-bottom: 3px;
+    }
+    .ctrl-val { font-weight: 650; color: var(--text); font-variant-numeric: tabular-nums; }
+    input[type="range"] { width: 100%; accent-color: var(--blue); cursor: pointer; }
+
+    .kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .kpi {
+      background: #ffffff;
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      border-radius: 8px;
+      padding: 6px 8px;
+    }
+    .kpi .k-lbl { font-size: 10.5px; color: var(--muted); }
+    .kpi .k-val {
+      font-size: 13px; font-weight: 700; color: var(--text);
+      margin-top: 2px; font-variant-numeric: tabular-nums;
+    }
+
+    .freq-list {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px;
+      font-size: 11px; color: var(--sub);
+    }
+    .freq-list b { color: var(--text); font-variant-numeric: tabular-nums; }
+
+    details { font-size: 11.5px; color: var(--sub); }
+    details summary {
+      cursor: pointer; font-weight: 650; color: var(--text);
+      list-style: none; display: flex; justify-content: space-between; align-items: center;
+    }
+    details summary::after { content: "▾"; color: var(--muted); }
+    details[open] summary::after { content: "▴"; }
+    .modal-table {
+      width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 11px;
+    }
+    .modal-table th, .modal-table td {
+      border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+      padding: 3px 4px; text-align: left; font-variant-numeric: tabular-nums;
+    }
+    .modal-table th { color: var(--muted); font-weight: 600; }
+    .note-box { margin-top: 6px; font-size: 10.8px; color: var(--muted); line-height: 1.5; }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <div class="main-col">
+      <div class="stage-wrap">
+        <canvas id="stage-canvas"></canvas>
+
+        <div class="top-bar">
+          <h1>
+            第一级齿轮副集中参数动力学模型
+            <span class="badge">29/95 · 6-DOF 弯扭耦合</span>
+            <span class="badge fault-healthy" id="case-badge">健康工况</span>
+          </h1>
+          <p>
+            仅针对第一级 SS1.5-29 ↔ SS1.5-95 齿轮副：直接加载 Abaqus 2D 准静态有限元 TVMS 正式数据，
+            实时求解 [x₁, y₁, θ₁, x₂, y₂, θ₂] 弯扭耦合动力学方程。
+          </p>
+        </div>
+
+        <div class="fault-pill">
+          <div class="row"><span class="lbl">15 号齿状态</span><span class="val" id="pill-tooth">全部齿正常</span></div>
+          <div class="row"><span class="lbl">齿面接触状态</span><span class="val" id="pill-contact" style="color:#059669">工作面压紧</span></div>
+          <div class="row"><span class="lbl">大齿轮 G2 转角</span><span class="val" id="pill-angle">0.0°</span></div>
+        </div>
+
+        <div class="legend-bar">
+          <div class="leg-item"><span class="leg-dot" style="background:#2563eb"></span>G1 (29齿) / G2 (95齿)</div>
+          <div class="leg-item"><span class="leg-dot" style="background:#059669"></span>时变啮合弹簧 k_m(t)</div>
+          <div class="leg-item"><span class="leg-dot" style="background:#dc2626"></span>15 号故障齿 & 轴心振动轨迹</div>
+          <div class="leg-item"><span class="leg-dot" style="background:#64748b"></span>ER-16K 轴承弹性支承</div>
+        </div>
+      </div>
+
+      <div class="plots-row">
+        <div class="plot-card">
+          <div class="plot-head">
+            <span>时变啮合刚度 k_m (MN/m) 与动态啮合力 F_m (N)</span>
+            <span style="font-size:10.5px;color:#64748b">蓝: 刚度 · 橙: 啮合力</span>
+          </div>
+          <div class="plot-body"><canvas id="plot-mesh"></canvas></div>
+        </div>
+
+        <div class="plot-card">
+          <div class="plot-head">
+            <span id="plot2-title">大齿轮 G2 切向振动加速度 RP2_A2 (m/s²)</span>
+            <div class="plot-tabs">
+              <button class="plot-tab active" data-plot2="acc">加速度 RP2_A2</button>
+              <button class="plot-tab" data-plot2="dte">传递误差 DTE</button>
+              <button class="plot-tab" data-plot2="fft">实时频谱 FFT</button>
+            </div>
+          </div>
+          <div class="plot-body"><canvas id="plot-resp"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <aside class="sidebar">
+      <div class="sec">
+        <div class="sec-title">第一级故障工况 <span class="sub">大齿轮 G2 15号齿</span></div>
+        <div class="btn-group" id="case-btns">
+          <button class="btn active-healthy" data-case="healthy">健康</button>
+          <button class="btn" data-case="crack">齿根裂纹 50%</button>
+          <button class="btn" data-case="missing">单齿缺失</button>
+        </div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-title">播放与视角控制</div>
+        <div class="btn-group">
+          <button class="btn primary" id="btn-play">暂停</button>
+          <button class="btn" id="btn-jump-fault">定位 15号齿</button>
+          <button class="btn" id="btn-reset">重置状态</button>
+        </div>
+        <div class="ctrl-row" style="margin-top:9px">
+          <div class="ctrl-head"><span>慢动作倍速（物理时间缩放）</span><span class="ctrl-val" id="val-speed">0.0040×</span></div>
+          <input type="range" id="sl-speed" min="1" max="100" value="20" />
+        </div>
+        <div class="ctrl-row">
+          <div class="ctrl-head"><span>振动位移视觉放大倍率</span><span class="ctrl-val" id="val-amp">3500×</span></div>
+          <input type="range" id="sl-amp" min="500" max="8000" step="100" value="3500" />
+        </div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-title">物理工况参数 <span class="sub">实时重算</span></div>
+        <div class="btn-group" style="margin-bottom:8px" id="rpm-presets">
+          <button class="btn" data-hz="10">10 Hz</button>
+          <button class="btn" data-hz="20">20 Hz</button>
+          <button class="btn active-blue" data-hz="30">30 Hz (标定)</button>
+        </div>
+        <div class="ctrl-row">
+          <div class="ctrl-head"><span>输入轴转频 f_in</span><span class="ctrl-val" id="val-fin">30.0 Hz (1800 rpm)</span></div>
+          <input type="range" id="sl-fin" min="10" max="35" step="0.5" value="30" />
+        </div>
+        <div class="ctrl-row">
+          <div class="ctrl-head"><span>输入扭矩 T_in</span><span class="ctrl-val" id="val-torque">10.0 N·m</span></div>
+          <input type="range" id="sl-torque" min="4" max="20" step="0.5" value="10" />
+        </div>
+        <div class="ctrl-row">
+          <div class="ctrl-head"><span>啮合阻尼比 ζ_m</span><span class="ctrl-val" id="val-zeta">0.050</span></div>
+          <input type="range" id="sl-zeta" min="0.01" max="0.12" step="0.005" value="0.05" />
+        </div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-title">实时动力学读数</div>
+        <div class="kpi-grid">
+          <div class="kpi"><div class="k-lbl">啮合刚度 k_m</div><div class="k-val" id="kpi-km">-- MN/m</div></div>
+          <div class="kpi"><div class="k-lbl">动态啮合力 F_m</div><div class="k-val" id="kpi-fm">-- N</div></div>
+          <div class="kpi"><div class="k-lbl">RP2_A2 RMS</div><div class="k-val" id="kpi-rms">-- m/s²</div></div>
+          <div class="kpi"><div class="k-lbl">动态传递误差 DTE</div><div class="k-val" id="kpi-dte">-- μm</div></div>
+        </div>
+        <div class="freq-list" style="margin-top:8px">
+          <div>输入转频 f_in: <b id="f-in">30.00 Hz</b></div>
+          <div>大轮转频 f_mid: <b id="f-mid">9.16 Hz</b></div>
+          <div>啮合基频 f_m1: <b id="f-m1">870.0 Hz</b></div>
+          <div>二倍啮频 2f_m1: <b id="f-2m1">1740.0 Hz</b></div>
+        </div>
+      </div>
+
+      <div class="sec">
+        <details open>
+          <summary>6-DOF 固有频率 vs Abaqus 基准</summary>
+          <table class="modal-table">
+            <thead>
+              <tr><th>阶次</th><th>物理含义</th><th>LPM (Hz)</th><th>Abaqus</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>1 阶</td><td>弯扭耦合啮合模态</td><td>823.5</td><td>846.5</td></tr>
+              <tr><td>2 阶</td><td>G2 轴承径向平移</td><td>1180.3</td><td>1175.6*</td></tr>
+              <tr><td>3 阶</td><td>沿啮合线弯扭耦合</td><td>1721.2</td><td>1751.4</td></tr>
+              <tr><td>4 阶</td><td>G1 轴承径向平移</td><td>4686.5</td><td>4710.2*</td></tr>
+              <tr><td>5 阶</td><td>G1 高频耦合模态</td><td>8227.7</td><td>7689.2</td></tr>
+            </tbody>
+          </table>
+          <div class="note-box">
+            * 为 Abaqus 单轮弹性轴承独立模态；30 Hz 下 2f_m1 = 1740 Hz 紧邻第 3 阶耦合模态（Abaqus 1751.4 Hz / LPM 1721.2 Hz），易激发近共振放大。
+          </div>
+        </details>
+      </div>
+    </aside>
+  </div>
+
+<script>
+// ==================== 1. 真实有限元 TVMS 内嵌数据 ====================
+const FE_DATA = {"healthy60":[192.776,194.836,198.674,192.488,190.291,189.193,193.52,194.549,193.43,193.834,197.976,192.167,194.341,195.177,195.323,195.399,194.503,194.594,197.144,197.013,195.19,194.479,194.17,192.868,189.924,193.353,197.458,192.962,190.415,189.852,189.006,189.756,192.873,192.463,190.77,190.464,187.612,180.249,175.939,171.125,162.178,145.899,146.946,145.522,146.33,145.393,160.177,185.357,186.587,187.102,187.954,186.045,186.634,190.12,196.742,194.207,190.191,188.652,186.325,187.399],"crackStart":831,"crackVals":[186.651,186.663,189.614,196.378,192.581,189.072,190.017,184.645,185.84,190.257,192.698,197.865,192.183,190.344,188.798,191.846,192.822,191.848,193.506,196.982,190.775,193.977,194.77,194.211,194.657,193.464,194.317,195.857,195.972,194.352,193.77,192.755,190.608,190.521,192.061,196.44,191.577,189.055,188.273,189.092,188.061,191.624,190.828,189.737,187.929,185.926,180.183,173.608,170.643,160.88,146.431,144.709,145.798,144.671,145.438,154.894,173.676,174.69,174.617,173.909,173.862,172.777,173.849,181.345,179.856,175.595,173.787,171.595,172.784,176.463,176.953,183.019,177.137,174.821,172.78,176.45,177.535,175.062,178.261,181.214,174.236,175.969,178.024,177.578,177.962,177.257,177.156,179.772,179.257,178.252,176.836,175.988,174.239,173.318,173.982,179.981,175.712,172.03,171.233,170.223,171.69,173.913,174.849,174.009,173.209,171.474,165.132,158.535,154.133,140.958,127.387,125.369,124.39,123.733,126.6,149.23,176.026,175.934,177.979,177.208,176.083,178.065,181.998,187.901,185.555,182.343,182.853,178.436,182.786,187.12,187.29,192.13,187.467,185.737,185.115,188.688,188.25,189.313,190.991,191.019,188.124,191.66,191.376,192.067,191.639,190.963,191.713,192.79,194.683,192.743,192.54,189.057,190.048,187.4,193.186,195.928,190.298,186.006,189.546,187.741,188.464,192.018,189.855,184.015,189.655,185.453,179.779,173.722,170.527,160.743,145.237,145.227,145.266,144.31,143.591,159.635,182.496,185.601,185.648,186.398,185.882,186.46,189.083,195.797,192.61,189.117,187.921,184.752,186.144,190.968,193.738,197.777,192.878,189.716,189.067,191.363,192.893,192.609,193.061],"missingStart":765,"missingVals":[146.316,160.654,184.617,187.27,188.214,187.625,187.079,186.911,190.173,196.987,193.41,190.228,190.14,185.039,187.407,191.98,194.031,198.62,192.992,190.516,189.514,192.423,195.019,192.383,193.893,196.806,191.588,194.891,194.708,195.492,195.578,195.033,193.627,197.812,196.528,194.545,195.251,193.186,191.944,191.325,193.502,198.022,193.189,189.947,189.021,189.314,188.584,192.384,192.099,190.678,190.192,187.239,180.962,174.906,171.563,161.444,146.881,146.114,144.791,146.06,145.23,160.745,184.609,186.472,188.322,187.286,187.267,187.864,190.092,196.351,194.437,190.306,189.201,184.784,186.365,191.297,194.426,197.859,193.272,192.675,190.335,193.427,195.082,192.973,194.724,198.106,191.662,195.093,195.254,196.465,195.718,195.321,194.124,197.623,196.967,195.069,194.297,192.41,192.3,190.548,192.994,198.197,194.175,189.293,190.29,189.467,189.908,192.209,192.975,189.828,190.326,187.487,180.53,174.615,168.979,161.662,146.921,145.347,146.565,145.522,145.063,147.527,155.375,147.659,146.766,146.817,144.463,145.718,145.364,153.634,150.829,144.391,143.674,142.214,142.139,140.187,144.939,150.607,144.419,138.345,139.382,140.97,139.034,139.21,143.135,146.687,137.928,135.874,135.674,134.256,135.298,134.895,134.653,140.034,131.672,130.548,128.674,127.808,126.583,124.273,127.394,130.589,126.985,118.036,118.576,116.724,119.306,119.837,115.708,116.042,113.994,112.878,110.89,110.08,107.186,106.338,102.159,101.405,123.617,143.476,111.344,109.854,108.216,107.438,106.233,106.092,106.678,106.687,119.726,115.762,114.822,113.352,114.886,116.323,128.69,124.408,124.691,125.604,124.125,123.717,134.795,129.786,131.377,129.84,127.958,128.469,130.62,141.711,135.822,135.136,136.833,136.293,136.91,138.805,144.445,142.103,140.895,139.784,139.499,138.623,146.424,147.58,142.557,140.813,141.05,141.572,140.474,150.314,150.751,146.025,144.789,142.826,143.729,143.485,151.18,153.6,145.888,145.893,146.033,146.251,144.272,160.191,184.534,187.409,187.768,187.386,187.713,186.392,190.793,196.671,194.415,191.061,189.526,185.887,186.829,192.857,193.889,198.537,193.276,191.025,188.669,193.348,193.907,192.716,194.357,197.49,190.909,195.106,195.787,194.381,195.016,193.635,193.706,196.894,196.384,195.312,194.271,193.561,191.483,191.619,193.563,197.844,193.093,189.692,189.962,189.286,189.458,193.331,192.124,189.897,189.207,186.837,180.44,174.203,171.847,161.741,146.583,146.465,144.755,146.001,143.856,161.05,184.116,186.259,187.449,188.293,187.054,188.672,189.921,196.529,192.958,188.934,188.854,186.282,186.456,192.494,193.071,199.207,194.197,192.352,189.592,194.118,194.807,192.994,194.606,197.286,191.932,195.345,195.151,196.228,194.993],"faultCenterIdx":930};
+
+function buildFullStage1Km(caseName) {
+  const N = 5700;
+  const arr = new Float64Array(N);
+  const h60 = FE_DATA.healthy60;
+  for (let i = 0; i < N; i++) arr[i] = h60[i % 60] * 1e6;
+  if (caseName === "crack") {
+    for (let j = 0; j < FE_DATA.crackVals.length; j++)
+      arr[(FE_DATA.crackStart + j) % N] = FE_DATA.crackVals[j] * 1e6;
+  } else if (caseName === "missing") {
+    for (let j = 0; j < FE_DATA.missingVals.length; j++)
+      arr[(FE_DATA.missingStart + j) % N] = FE_DATA.missingVals[j] * 1e6;
+  }
+  return arr;
+}
+
+const KM_TABLES = {
+  healthy: buildFullStage1Km("healthy"),
+  crack: buildFullStage1Km("crack"),
+  missing: buildFullStage1Km("missing"),
+};
+
+// ==================== 2. 第一级 29/95 物理参数 ====================
+const PI = Math.PI;
+const ALPHA = 20 * PI / 180;
+const PHI_M = -(0.5 * PI - ALPHA); // -70°，与 Abaqus 2D 水平布置完全一致
+const C1 = Math.cos(PHI_M), S1 = Math.sin(PHI_M);
+
+function makeGear(Z) {
+  const m = 0.0015, b = 0.015, rBore = 0.0127, rho = 7850;
+  const r = 0.5 * m * Z;
+  const rb = r * Math.cos(ALPHA);
+  const mass = rho * b * PI * (r * r - rBore * rBore);
+  const I = 0.5 * rho * b * PI * (Math.pow(r, 4) - Math.pow(rBore, 4));
+  return { Z, r, rb, mass, I };
+}
+
+const G1 = makeGear(29);
+const G2 = makeGear(95);
+const RATIO = G2.Z / G1.Z;
+const CENTER_DIST = 0.0930;
+
+const ME = (G1.I * G2.I) / (G1.I * G2.rb * G2.rb + G2.I * G1.rb * G1.rb);
+const BACKLASH_TOT = 6.0e-5; // 2 * 30 um
+const K_MOTOR = 2.0e4, C_MOTOR = 15.0;
+
+const M_DIAG = new Float64Array([G1.mass, G1.mass, G1.I, G2.mass, G2.mass, G2.I]);
+const INV_M = Float64Array.from(M_DIAG, m => 1 / m);
+const KB_DIAG = new Float64Array([1e8, 1e8, K_MOTOR, 1e8, 1e8, 0]);
+const CB_DIAG = new Float64Array([700, 700, C_MOTOR, 1500, 1500, 0]);
+const V1 = new Float64Array([C1, S1, G1.rb, -C1, -S1, -G2.rb]);
+
+const PER = 95 * (2 * PI / 29);
+const DPHI = PER / 5700;
+
+// ==================== 3. 6-DOF 弯扭耦合实时 RK4 引擎 ====================
+const sim = {
+  caseName: "healthy",
+  finHz: 30.0,
+  torqueNm: 10.0,
+  zeta: 0.05,
+  playing: true,
+  speedScale: 0.004,
+  visAmp: 3500,
+  plot2Mode: "acc",
+
+  t: 0.0,
+  y: new Float64Array(12), // [q0..q5, qd0..qd5]
+  qdd: new Float64Array(6),
+  fExt: new Float64Array(6),
+
+  lastKm: 186.4e6,
+  lastFm: 489.3,
+  lastDte: 2.6e-6,
+  lastCs: 1,
+
+  bufLen: 512,
+  bufIdx: 0,
+  bufKm: new Float64Array(512),
+  bufFm: new Float64Array(512),
+  bufAy2: new Float64Array(512),
+  bufDte: new Float64Array(512),
+  bufSampleHz: 12800,
+
+  orbit1: [],
+  orbit2: [],
+};
+
+function updateFExt() {
+  sim.fExt.fill(0);
+  sim.fExt[2] = sim.torqueNm;
+  sim.fExt[5] = -sim.torqueNm * RATIO;
+}
+
+function evalKm(theta1) {
+  let phi = theta1 % PER;
+  if (phi < 0) phi += PER;
+  const pos = phi / DPHI;
+  const i0 = Math.floor(pos) % 5700;
+  const frac = pos - Math.floor(pos);
+  const tbl = KM_TABLES[sim.caseName];
+  return tbl[i0] + frac * (tbl[(i0 + 1) % 5700] - tbl[i0]);
+}
+
+function contactForce(delta, deltaDot, km, cm) {
+  if (delta > 0) {
+    const f = km * delta + cm * deltaDot;
+    return f > 0 ? [f, 1] : [0, 0];
+  }
+  if (delta < -BACKLASH_TOT) {
+    const f = km * (delta + BACKLASH_TOT) + cm * deltaDot;
+    return f < 0 ? [f, -1] : [0, 0];
+  }
+  return [0, 0];
+}
+
+const _k1 = new Float64Array(12), _k2 = new Float64Array(12),
+      _k3 = new Float64Array(12), _k4 = new Float64Array(12),
+      _yt = new Float64Array(12);
+
+function computeDeriv(tCur, state, out, recordMeta) {
+  const omegaIn = 2 * PI * sim.finHz;
+  const km = evalKm(omegaIn * tCur);
+  const cm = 2 * sim.zeta * Math.sqrt(km * ME);
+
+  const d1 = V1[0]*state[0] + V1[1]*state[1] + V1[2]*state[2]
+           + V1[3]*state[3] + V1[4]*state[4] + V1[5]*state[5];
+  const dd1 = V1[0]*state[6] + V1[1]*state[7] + V1[2]*state[8]
+            + V1[3]*state[9] + V1[4]*state[10] + V1[5]*state[11];
+  const [fm, cs] = contactForce(d1, dd1, km, cm);
+
+  for (let i = 0; i < 6; i++) {
+    out[i] = state[6 + i];
+    const f = sim.fExt[i] - KB_DIAG[i] * state[i] - CB_DIAG[i] * state[6 + i] - fm * V1[i];
+    const acc = f * INV_M[i];
+    out[6 + i] = acc;
+    if (recordMeta) sim.qdd[i] = acc;
+  }
+  if (recordMeta) {
+    sim.lastKm = km;
+    sim.lastFm = fm;
+    sim.lastDte = d1;
+    sim.lastCs = cs;
+  }
+}
+
+function rk4Step(dt) {
+  const y = sim.y, h2 = 0.5 * dt, h6 = dt / 6;
+  computeDeriv(sim.t, y, _k1, false);
+  for (let i = 0; i < 12; i++) _yt[i] = y[i] + h2 * _k1[i];
+  computeDeriv(sim.t + h2, _yt, _k2, false);
+  for (let i = 0; i < 12; i++) _yt[i] = y[i] + h2 * _k2[i];
+  computeDeriv(sim.t + h2, _yt, _k3, false);
+  for (let i = 0; i < 12; i++) _yt[i] = y[i] + dt * _k3[i];
+  computeDeriv(sim.t + dt, _yt, _k4, false);
+  for (let i = 0; i < 12; i++) y[i] += h6 * (_k1[i] + 2*_k2[i] + 2*_k3[i] + _k4[i]);
+  sim.t += dt;
+}
+
+function pushSample() {
+  const idx = sim.bufIdx % sim.bufLen;
+  sim.bufKm[idx] = sim.lastKm / 1e6;
+  sim.bufFm[idx] = sim.lastFm;
+  sim.bufAy2[idx] = sim.qdd[4];
+  sim.bufDte[idx] = sim.lastDte * 1e6;
+  sim.bufIdx++;
+}
+
+function initStaticState() {
+  updateFExt();
+  sim.y.fill(0);
+  const fmNom = sim.torqueNm / G1.rb;
+  const dNom = fmNom / 186.4e6;
+  sim.y[0] = -fmNom * V1[0] / KB_DIAG[0];
+  sim.y[1] = -fmNom * V1[1] / KB_DIAG[1];
+  sim.y[3] =  fmNom * V1[0] / KB_DIAG[3];
+  sim.y[4] =  fmNom * V1[1] / KB_DIAG[4];
+  sim.y[2] = 0.0;
+  const lat = (sim.y[0] - sim.y[3]) * V1[0] + (sim.y[1] - sim.y[4]) * V1[1];
+  sim.y[5] = (lat - dNom) / G2.rb;
+
+  sim.bufKm.fill(186.4);
+  sim.bufFm.fill(fmNom);
+  sim.bufAy2.fill(0);
+  sim.bufDte.fill(dNom * 1e6);
+  sim.bufIdx = 0;
+  sim.orbit1 = [];
+  sim.orbit2 = [];
+
+  const dt = 1 / (12800 * 16);
+  for (let s = 0; s < 160; s++) {
+    for (let k = 0; k < 16; k++) rk4Step(dt);
+    computeDeriv(sim.t, sim.y, _k1, true);
+    pushSample();
+  }
+}
+
+function jumpToFaultTooth() {
+  const omegaIn = 2 * PI * sim.finHz;
+  const targetTheta1 = (FE_DATA.faultCenterIdx - 85) * DPHI;
+  sim.t = targetTheta1 / omegaIn;
+  sim.orbit1 = [];
+  sim.orbit2 = [];
+}
+
+// ==================== 4. Canvas 高清绘制：第一级齿轮副物理舞台 ====================
+const stageCanvas = document.getElementById("stage-canvas");
+const ctx = stageCanvas.getContext("2d");
+const meshCanvas = document.getElementById("plot-mesh");
+const mCtx = meshCanvas.getContext("2d");
+const respCanvas = document.getElementById("plot-resp");
+const rCtx = respCanvas.getContext("2d");
+
+function resizeCanvas(c) {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = c.clientWidth, h = c.clientHeight;
+  if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) {
+    c.width = Math.round(w * dpr);
+    c.height = Math.round(h * dpr);
+  }
+  const g = c.getContext("2d");
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { w, h };
+}
+
+function drawSpring(g, x1, y1, x2, y2, coils, amp, color, lw) {
+  const dx = x2 - x1, dy = y2 - y1;
+  const len = Math.hypot(dx, dy);
+  if (len < 2) return;
+  const ux = dx / len, uy = dy / len;
+  const nx = -uy, ny = ux;
+  const lead = Math.min(10, len * 0.18);
+  const body = len - 2 * lead;
+  g.save();
+  g.strokeStyle = color;
+  g.lineWidth = lw;
+  g.lineJoin = "round";
+  g.lineCap = "round";
+  g.beginPath();
+  g.moveTo(x1, y1);
+  g.lineTo(x1 + ux * lead, y1 + uy * lead);
+  const steps = coils * 2;
+  for (let i = 1; i <= steps; i++) {
+    const t = lead + (body * i) / steps;
+    const sign = (i === steps) ? 0 : (i % 2 === 1 ? 1 : -1);
+    g.lineTo(x1 + ux * t + nx * amp * sign, y1 + uy * t + ny * amp * sign);
+  }
+  g.lineTo(x2, y2);
+  g.stroke();
+  g.restore();
+}
+
+function drawBearing(g, cx, cy, dxPx, dyPx, side) {
+  const L = 30;
+  const wallX = side === "left" ? cx - L - 8 : cx + L + 8;
+  drawSpring(g, wallX, cy, cx + dxPx, cy + dyPx, 5, 4, "rgba(100,116,139,0.75)", 1.5);
+  drawSpring(g, cx, cy + L + 8, cx + dxPx, cy + dyPx, 5, 4, "rgba(100,116,139,0.75)", 1.5);
+  g.save();
+  g.strokeStyle = "#94a3b8";
+  g.lineWidth = 2;
+  g.beginPath();
+  g.moveTo(wallX, cy - 9); g.lineTo(wallX, cy + 9);
+  g.moveTo(cx - 9, cy + L + 8); g.lineTo(cx + 9, cy + L + 8);
+  g.stroke();
+  g.fillStyle = "#0f172a";
+  g.beginPath();
+  g.arc(cx + dxPx, cy + dyPx, 4.5, 0, 2 * PI);
+  g.fill();
+  g.restore();
+}
+
+function drawGear(g, cx, cy, rPx, teeth, angleRad, fillCol, strokeCol, faultMode, faultToothIdx) {
+  g.save();
+  g.translate(cx, cy);
+  g.rotate(angleRad);
+
+  const toothDepth = Math.max(4.5, Math.min(9.5, rPx * 0.14));
+  const rOut = rPx + toothDepth * 0.45;
+  const rIn = rPx - toothDepth * 0.55;
+  const step = (2 * PI) / teeth;
+
+  g.beginPath();
+  for (let i = 0; i < teeth; i++) {
+    const a0 = i * step;
+    if (faultMode === "missing" && i === faultToothIdx) {
+      g.arc(0, 0, rIn, a0, a0 + step);
+      continue;
+    }
+    const a1 = a0 + step * 0.18;
+    const a2 = a0 + step * 0.34;
+    const a3 = a0 + step * 0.66;
+    const a4 = a0 + step * 0.82;
+    if (i === 0) g.moveTo(rIn * Math.cos(a0), rIn * Math.sin(a0));
+    else g.lineTo(rIn * Math.cos(a0), rIn * Math.sin(a0));
+    g.lineTo(rIn * Math.cos(a1), rIn * Math.sin(a1));
+    g.lineTo(rOut * Math.cos(a2), rOut * Math.sin(a2));
+    g.lineTo(rOut * Math.cos(a3), rOut * Math.sin(a3));
+    g.lineTo(rIn * Math.cos(a4), rIn * Math.sin(a4));
+  }
+  g.closePath();
+  g.fillStyle = fillCol;
+  g.fill();
+  g.strokeStyle = strokeCol;
+  g.lineWidth = 1.4;
+  g.stroke();
+
+  if (faultToothIdx >= 0 && (faultMode === "crack" || faultMode === "missing")) {
+    const aMid = (faultToothIdx + 0.5) * step;
+    g.save();
+    g.rotate(aMid);
+    if (faultMode === "missing") {
+      g.strokeStyle = "#dc2626";
+      g.lineWidth = 3;
+      g.beginPath();
+      g.arc(0, 0, rIn, -step * 0.55, step * 0.55);
+      g.stroke();
+      g.fillStyle = "rgba(220,38,38,0.22)";
+      g.beginPath();
+      g.arc(rPx, 0, 10, 0, 2 * PI);
+      g.fill();
+    } else if (faultMode === "crack") {
+      g.strokeStyle = "#dc2626";
+      g.lineWidth = 2.8;
+      g.beginPath();
+      g.moveTo(rIn + 1.5, -step * rIn * 0.32);
+      g.lineTo(rIn - 7, 0);
+      g.stroke();
+      g.fillStyle = "rgba(217,119,6,0.25)";
+      g.beginPath();
+      g.arc(rPx, 0, 9.5, 0, 2 * PI);
+      g.fill();
+    }
+    g.restore();
+  }
+
+  g.setLineDash([4, 4]);
+  g.strokeStyle = "rgba(15,23,42,0.20)";
+  g.lineWidth = 1;
+  g.beginPath();
+  g.arc(0, 0, rPx, 0, 2 * PI);
+  g.stroke();
+  g.setLineDash([]);
+
+  const rBorePx = Math.max(9, rPx * (0.0127 / (teeth === 29 ? G1.r : G2.r)));
+  g.fillStyle = "#ffffff";
+  g.beginPath();
+  g.arc(0, 0, rBorePx, 0, 2 * PI);
+  g.fill();
+  g.strokeStyle = strokeCol;
+  g.lineWidth = 1.6;
+  g.stroke();
+
+  g.strokeStyle = strokeCol;
+  g.lineWidth = 1.5;
+  g.beginPath();
+  g.moveTo(rBorePx, 0);
+  g.lineTo(rIn * 0.86, 0);
+  g.stroke();
+
+  g.restore();
+}
+
+function renderStage() {
+  const { w, h } = resizeCanvas(stageCanvas);
+  ctx.clearRect(0, 0, w, h);
+
+  // 水平对置：G1 在左，G2 在右，中心距 93 mm
+  const totalW = G1.r + CENTER_DIST + G2.r + 0.036;
+  const totalH = 2 * G2.r + 0.044;
+  const scale = Math.min((w - 70) / totalW, (h - 75) / totalH);
+
+  const midWorldX = 0.5 * (CENTER_DIST + G2.r - G1.r);
+  const p1 = { x: w * 0.5 + (0 - midWorldX) * scale, y: h * 0.54 };
+  const p2 = { x: w * 0.5 + (CENTER_DIST - midWorldX) * scale, y: h * 0.54 };
+
+  const ampPx = sim.visAmp * scale;
+  const dx1 = sim.y[0] * ampPx, dy1 = -sim.y[1] * ampPx;
+  const dx2 = sim.y[3] * ampPx, dy2 = -sim.y[4] * ampPx;
+
+  const omegaIn = 2 * PI * sim.finHz;
+  const theta1 = omegaIn * sim.t;
+  const theta2 = theta1 / RATIO;
+
+  // 15 号齿视觉对齐：当 theta1 = 15.5*(2*pi/29) 时，15 号齿指向左侧（连心线 -x 方向，即 pi）
+  const faultIdx = 15;
+  const stepG2 = (2 * PI) / G2.Z;
+  const g2Angle = PI - (faultIdx + 0.5) * stepG2 + (theta2 - 15.5 * (2 * PI / 95));
+  const g1Angle = -theta1;
+
+  // 连心线与啮合线辅助虚线
+  const mx = p1.x + G1.r * scale;
+  const my = p1.y;
+  const phiScr = -PHI_M; // 画布 y 向下 -> +70°
+  const nx = Math.cos(phiScr), ny = Math.sin(phiScr);
+
+  ctx.save();
+  ctx.setLineDash([5, 5]);
+  ctx.strokeStyle = "rgba(15,23,42,0.16)";
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(p1.x - G1.r * scale - 20, p1.y);
+  ctx.lineTo(p2.x + G2.r * scale + 20, p2.y);
+  ctx.stroke();
+  ctx.strokeStyle = "rgba(37,99,235,0.32)";
+  ctx.beginPath();
+  ctx.moveTo(mx - nx * 70, my - ny * 70);
+  ctx.lineTo(mx + nx * 70, my + ny * 70);
+  ctx.stroke();
+  ctx.restore();
+
+  // 绘制两个齿轮
+  drawGear(ctx, p2.x + dx2, p2.y + dy2, G2.r * scale, G2.Z, g2Angle,
+           "rgba(37,99,235,0.10)", "#2563eb", sim.caseName, faultIdx);
+  drawGear(ctx, p1.x + dx1, p1.y + dy1, G1.r * scale, G1.Z, g1Angle,
+           "rgba(37,99,235,0.20)", "#1d4ed8", "healthy", -1);
+
+  // 绘制 ER-16K 轴承支承
+  drawBearing(ctx, p1.x, p1.y, dx1, dy1, "left");
+  drawBearing(ctx, p2.x, p2.y, dx2, dy2, "right");
+
+  // 轴心振动轨迹尾迹
+  sim.orbit1.push({ x: p1.x + dx1, y: p1.y + dy1 });
+  sim.orbit2.push({ x: p2.x + dx2, y: p2.y + dy2 });
+  if (sim.orbit1.length > 90) sim.orbit1.shift();
+  if (sim.orbit2.length > 90) sim.orbit2.shift();
+  for (const orb of [sim.orbit1, sim.orbit2]) {
+    if (orb.length > 2) {
+      ctx.save();
+      ctx.strokeStyle = "rgba(220, 38, 38, 0.58)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      for (let i = 0; i < orb.length; i++) {
+        if (i === 0) ctx.moveTo(orb[i].x, orb[i].y);
+        else ctx.lineTo(orb[i].x, orb[i].y);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  // 啮合线时变弹簧 k_m(t)
+  const kmRatio = Math.max(0, Math.min(1, (sim.lastKm / 1e6 - 100) / 100));
+  const meshCol = sim.lastCs === 0 ? "#dc2626"
+                : (kmRatio < 0.42 ? "#dc2626" : (kmRatio < 0.72 ? "#d97706" : "#059669"));
+  drawSpring(ctx, mx - nx * 28, my - ny * 28, mx + nx * 28, my + ny * 28, 6, 6.5, meshCol, 2.5);
+  ctx.save();
+  ctx.fillStyle = meshCol;
+  ctx.beginPath();
+  ctx.arc(mx, my, 4.8, 0, 2 * PI);
+  ctx.fill();
+  ctx.restore();
+
+  // 文字标注
+  ctx.save();
+  ctx.font = "650 12.5px -apple-system, PingFang SC, Microsoft YaHei, sans-serif";
+  ctx.fillStyle = "#0f172a";
+  ctx.fillText("输入小齿轮 G1 (SS1.5-29)", p1.x - 72, p1.y - G1.r * scale - 16);
+  ctx.fillText("中间大齿轮 G2 (SS1.5-95，15号齿)", p2.x - 98, p2.y - G2.r * scale - 14);
+  ctx.font = "600 11.5px -apple-system, PingFang SC, sans-serif";
+  ctx.fillStyle = meshCol;
+  ctx.fillText(`啮合线 (α=20°) · k_m = ${(sim.lastKm/1e6).toFixed(1)} MN/m`, mx - 68, my + 48);
+  ctx.restore();
+}
+
+// ==================== 5. 底部双示波器与实时 FFT ====================
+function drawMeshPlot() {
+  const { w, h } = resizeCanvas(meshCanvas);
+  mCtx.clearRect(0, 0, w, h);
+  const pad = { l: 42, r: 44, t: 10, b: 20 };
+  const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+
+  mCtx.strokeStyle = "rgba(15,23,42,0.07)";
+  mCtx.lineWidth = 1;
+  for (let i = 0; i <= 4; i++) {
+    const y = pad.t + (ph * i) / 4;
+    mCtx.beginPath(); mCtx.moveTo(pad.l, y); mCtx.lineTo(w - pad.r, y); mCtx.stroke();
+  }
+
+  const N = sim.bufLen;
+  mCtx.strokeStyle = "#2563eb";
+  mCtx.lineWidth = 1.8;
+  mCtx.beginPath();
+  for (let i = 0; i < N; i++) {
+    const k = (sim.bufIdx + i) % N;
+    const x = pad.l + (pw * i) / (N - 1);
+    const y = pad.t + ph * (1 - (sim.bufKm[k] - 80) / 140);
+    if (i === 0) mCtx.moveTo(x, y); else mCtx.lineTo(x, y);
+  }
+  mCtx.stroke();
+
+  const fmMax = Math.max(900, (sim.torqueNm / G1.rb) * 2.0);
+  mCtx.strokeStyle = "#d97706";
+  mCtx.lineWidth = 1.4;
+  mCtx.beginPath();
+  for (let i = 0; i < N; i++) {
+    const k = (sim.bufIdx + i) % N;
+    const x = pad.l + (pw * i) / (N - 1);
+    const y = pad.t + ph * (1 - sim.bufFm[k] / fmMax);
+    if (i === 0) mCtx.moveTo(x, y); else mCtx.lineTo(x, y);
+  }
+  mCtx.stroke();
+
+  mCtx.fillStyle = "#2563eb";
+  mCtx.font = "10px monospace";
+  mCtx.fillText("220", 6, pad.t + 8);
+  mCtx.fillText("150", 6, pad.t + ph * 0.5 + 3);
+  mCtx.fillText("80", 12, pad.t + ph);
+
+  mCtx.fillStyle = "#d97706";
+  mCtx.fillText(Math.round(fmMax) + "N", w - pad.r + 4, pad.t + 8);
+  mCtx.fillText("0N", w - pad.r + 4, pad.t + ph);
+}
+
+function drawRespPlot() {
+  const { w, h } = resizeCanvas(respCanvas);
+  rCtx.clearRect(0, 0, w, h);
+  const pad = { l: 44, r: 14, t: 10, b: 20 };
+  const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+
+  rCtx.strokeStyle = "rgba(15,23,42,0.07)";
+  rCtx.lineWidth = 1;
+  for (let i = 0; i <= 4; i++) {
+    const y = pad.t + (ph * i) / 4;
+    rCtx.beginPath(); rCtx.moveTo(pad.l, y); rCtx.lineTo(w - pad.r, y); rCtx.stroke();
+  }
+
+  const N = sim.bufLen;
+  if (sim.plot2Mode === "acc") {
+    let maxA = 60;
+    for (let i = 0; i < N; i++) maxA = Math.max(maxA, Math.abs(sim.bufAy2[i]) * 1.15);
+    rCtx.strokeStyle = "#dc2626";
+    rCtx.lineWidth = 1.5;
+    rCtx.beginPath();
+    for (let i = 0; i < N; i++) {
+      const k = (sim.bufIdx + i) % N;
+      const x = pad.l + (pw * i) / (N - 1);
+      const y = pad.t + ph * (0.5 - sim.bufAy2[k] / (2 * maxA));
+      if (i === 0) rCtx.moveTo(x, y); else rCtx.lineTo(x, y);
+    }
+    rCtx.stroke();
+    rCtx.fillStyle = "#64748b";
+    rCtx.font = "10px monospace";
+    rCtx.fillText("+" + Math.round(maxA), 4, pad.t + 8);
+    rCtx.fillText("0", 16, pad.t + ph * 0.5 + 3);
+    rCtx.fillText("-" + Math.round(maxA), 4, pad.t + ph);
+  } else if (sim.plot2Mode === "dte") {
+    let maxD = 6.0;
+    for (let i = 0; i < N; i++) maxD = Math.max(maxD, sim.bufDte[i] * 1.15);
+    rCtx.strokeStyle = "#7c3aed";
+    rCtx.lineWidth = 1.7;
+    rCtx.beginPath();
+    for (let i = 0; i < N; i++) {
+      const k = (sim.bufIdx + i) % N;
+      const x = pad.l + (pw * i) / (N - 1);
+      const y = pad.t + ph * (1 - sim.bufDte[k] / maxD);
+      if (i === 0) rCtx.moveTo(x, y); else rCtx.lineTo(x, y);
+    }
+    rCtx.stroke();
+    rCtx.fillStyle = "#64748b";
+    rCtx.font = "10px monospace";
+    rCtx.fillText(maxD.toFixed(1) + "μm", 2, pad.t + 8);
+    rCtx.fillText("0", 18, pad.t + ph);
+  } else {
+    const fMax = 3200, bins = 128;
+    const mag = new Float64Array(bins);
+    let mean = 0;
+    for (let i = 0; i < N; i++) mean += sim.bufAy2[i];
+    mean /= N;
+    let peak = 1e-6;
+    for (let b = 1; b < bins; b++) {
+      const f = (b / bins) * fMax;
+      const wStep = 2 * PI * f / sim.bufSampleHz;
+      let re = 0, im = 0;
+      for (let i = 0; i < N; i++) {
+        const k = (sim.bufIdx + i) % N;
+        const win = 0.5 * (1 - Math.cos(2 * PI * i / (N - 1)));
+        const v = (sim.bufAy2[k] - mean) * win;
+        const ang = wStep * i;
+        re += v * Math.cos(ang);
+        im -= v * Math.sin(ang);
+      }
+      mag[b] = (2 / (N * 0.5)) * Math.hypot(re, im);
+      if (mag[b] > peak) peak = mag[b];
+    }
+
+    const fm1 = 29 * sim.finHz;
+    rCtx.save();
+    rCtx.setLineDash([3, 3]);
+    rCtx.strokeStyle = "rgba(37,99,235,0.45)";
+    for (let hIdx = 1; hIdx <= 3; hIdx++) {
+      const fh = hIdx * fm1;
+      if (fh < fMax) {
+        const x = pad.l + (fh / fMax) * pw;
+        rCtx.beginPath(); rCtx.moveTo(x, pad.t); rCtx.lineTo(x, pad.t + ph); rCtx.stroke();
+        rCtx.fillStyle = "#2563eb";
+        rCtx.font = "9.5px sans-serif";
+        rCtx.fillText(hIdx + "fm1", x + 2, pad.t + 10);
+      }
+    }
+    rCtx.restore();
+
+    rCtx.strokeStyle = "#0891b2";
+    rCtx.lineWidth = 1.6;
+    rCtx.beginPath();
+    for (let b = 0; b < bins; b++) {
+      const x = pad.l + (b / (bins - 1)) * pw;
+      const y = pad.t + ph * (1 - mag[b] / (peak * 1.1));
+      if (b === 0) rCtx.moveTo(x, y); else rCtx.lineTo(x, y);
+    }
+    rCtx.stroke();
+
+    rCtx.fillStyle = "#64748b";
+    rCtx.font = "10px monospace";
+    rCtx.fillText(peak.toFixed(1), 4, pad.t + 8);
+    rCtx.fillText("0 Hz", pad.l, h - 5);
+    rCtx.fillText("1600 Hz", pad.l + pw * 0.45, h - 5);
+    rCtx.fillText("3200 Hz", w - pad.r - 42, h - 5);
+  }
+}
+
+// ==================== 6. UI 更新与交互绑定 ====================
+function updateFreqReadouts() {
+  const fMid = sim.finHz / RATIO;
+  const fm1 = G1.Z * sim.finHz;
+  document.getElementById("f-in").textContent = sim.finHz.toFixed(2) + " Hz";
+  document.getElementById("f-mid").textContent = fMid.toFixed(2) + " Hz";
+  document.getElementById("f-m1").textContent = fm1.toFixed(1) + " Hz";
+  document.getElementById("f-2m1").textContent = (2 * fm1).toFixed(1) + " Hz";
+}
+
+function updateKpis() {
+  document.getElementById("kpi-km").textContent = (sim.lastKm / 1e6).toFixed(1) + " MN/m";
+  document.getElementById("kpi-fm").textContent = sim.lastFm.toFixed(1) + " N";
+  document.getElementById("kpi-dte").textContent = (sim.lastDte * 1e6).toFixed(2) + " μm";
+
+  let sumSq = 0;
+  for (let i = 0; i < sim.bufLen; i++) sumSq += sim.bufAy2[i] * sim.bufAy2[i];
+  document.getElementById("kpi-rms").textContent = Math.sqrt(sumSq / sim.bufLen).toFixed(2) + " m/s²";
+
+  const theta1 = (2 * PI * sim.finHz * sim.t) % PER;
+  const curIdx = Math.floor(theta1 / DPHI);
+  const inFault = (sim.caseName === "crack" && curIdx >= FE_DATA.crackStart && curIdx < FE_DATA.crackStart + FE_DATA.crackVals.length)
+               || (sim.caseName === "missing" && curIdx >= FE_DATA.missingStart && curIdx < FE_DATA.missingStart + FE_DATA.missingVals.length);
+  const pillTooth = document.getElementById("pill-tooth");
+  if (sim.caseName === "healthy") {
+    pillTooth.textContent = "全部齿正常"; pillTooth.style.color = "#059669";
+  } else if (inFault) {
+    pillTooth.textContent = sim.caseName === "crack" ? "裂纹齿过啮合区!" : "缺齿槽过啮合区!";
+    pillTooth.style.color = "#dc2626";
+  } else {
+    pillTooth.textContent = "远离啮合区 (健康段)"; pillTooth.style.color = "#475569";
+  }
+
+  const pillContact = document.getElementById("pill-contact");
+  if (sim.lastCs === 1) {
+    pillContact.textContent = "工作面压紧"; pillContact.style.color = "#059669";
+  } else if (sim.lastCs === 0) {
+    pillContact.textContent = "齿面脱啮!"; pillContact.style.color = "#dc2626";
+  } else {
+    pillContact.textContent = "齿背碰撞!"; pillContact.style.color = "#d97706";
+  }
+
+  const midDeg = ((2 * PI * sim.finHz / RATIO * sim.t) * 180 / PI) % 360;
+  document.getElementById("pill-angle").textContent = midDeg.toFixed(1) + "°";
+}
+
+document.querySelectorAll("#case-btns .btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    sim.caseName = btn.dataset.case;
+    document.querySelectorAll("#case-btns .btn").forEach(b => b.className = "btn");
+    btn.classList.add("active-" + sim.caseName);
+    const badge = document.getElementById("case-badge");
+    badge.className = "badge fault-" + sim.caseName;
+    badge.textContent = sim.caseName === "healthy" ? "健康工况"
+                      : (sim.caseName === "crack" ? "15号齿根裂纹 50%" : "15号单齿缺失");
+  });
+});
+
+document.getElementById("btn-play").addEventListener("click", e => {
+  sim.playing = !sim.playing;
+  e.target.textContent = sim.playing ? "暂停" : "继续";
+});
+document.getElementById("btn-jump-fault").addEventListener("click", jumpToFaultTooth);
+document.getElementById("btn-reset").addEventListener("click", () => { sim.t = 0; initStaticState(); });
+
+document.getElementById("sl-speed").addEventListener("input", e => {
+  sim.speedScale = 0.0005 + (Number(e.target.value) / 100) * 0.020;
+  document.getElementById("val-speed").textContent = sim.speedScale.toFixed(4) + "×";
+});
+document.getElementById("sl-amp").addEventListener("input", e => {
+  sim.visAmp = Number(e.target.value);
+  document.getElementById("val-amp").textContent = sim.visAmp + "×";
+});
+
+function setFin(hz) {
+  sim.finHz = hz;
+  document.getElementById("sl-fin").value = hz;
+  document.getElementById("val-fin").textContent = `${hz.toFixed(1)} Hz (${Math.round(hz*60)} rpm)`;
+  document.querySelectorAll("#rpm-presets .btn").forEach(b => {
+    b.classList.toggle("active-blue", Math.abs(Number(b.dataset.hz) - hz) < 0.01);
+  });
+  updateFreqReadouts();
+}
+document.getElementById("sl-fin").addEventListener("input", e => setFin(Number(e.target.value)));
+document.querySelectorAll("#rpm-presets .btn").forEach(btn => {
+  btn.addEventListener("click", () => setFin(Number(btn.dataset.hz)));
+});
+
+document.getElementById("sl-torque").addEventListener("input", e => {
+  sim.torqueNm = Number(e.target.value);
+  document.getElementById("val-torque").textContent = sim.torqueNm.toFixed(1) + " N·m";
+  updateFExt();
+});
+document.getElementById("sl-zeta").addEventListener("input", e => {
+  sim.zeta = Number(e.target.value);
+  document.getElementById("val-zeta").textContent = sim.zeta.toFixed(3);
+});
+
+document.querySelectorAll(".plot-tab").forEach(tab => {
+  tab.addEventListener("click", () => {
+    sim.plot2Mode = tab.dataset.plot2;
+    document.querySelectorAll(".plot-tab").forEach(t => t.classList.remove("active"));
+    tab.classList.add("active");
+    const titles = {
+      acc: "大齿轮 G2 切向振动加速度 RP2_A2 (m/s²)",
+      dte: "动态传递误差 DTE (μm)",
+      fft: "RP2_A2 实时频谱 FFT (0–3200 Hz)",
+    };
+    document.getElementById("plot2-title").textContent = titles[sim.plot2Mode];
+  });
+});
+
+// ==================== 7. 主动画循环 ====================
+let lastTs = performance.now();
+let accSimTime = 0;
+
+function tick(now) {
+  const dtReal = Math.min(0.05, (now - lastTs) / 1000);
+  lastTs = now;
+
+  if (sim.playing) {
+    accSimTime += dtReal * sim.speedScale;
+    const sampleDt = 1 / sim.bufSampleHz;
+    const subSteps = 12;
+    const intDt = sampleDt / subSteps;
+    let maxSamplesPerFrame = 12;
+    while (accSimTime >= sampleDt && maxSamplesPerFrame-- > 0) {
+      for (let s = 0; s < subSteps; s++) rk4Step(intDt);
+      computeDeriv(sim.t, sim.y, _k1, true);
+      pushSample();
+      accSimTime -= sampleDt;
+    }
+    if (accSimTime > sampleDt * 20) accSimTime = 0;
+  }
+
+  renderStage();
+  drawMeshPlot();
+  drawRespPlot();
+  updateKpis();
+  requestAnimationFrame(tick);
+}
+
+updateFreqReadouts();
+initStaticState();
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>
