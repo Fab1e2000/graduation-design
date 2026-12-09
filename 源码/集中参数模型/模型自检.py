@@ -35,8 +35,8 @@ def main() -> None:
         print(f"    阶次 {idx}: LPM = {f_lpm:8.2f} Hz  (主导自由度: {dom})")
     print("    Abaqus 2D 预载耦合参考模态前 4 阶: 846.46 / 1522.8 / 1751.4 / 7689.2 Hz")
 
-    print("\n========== 3. 三工况短时冒烟测试 (0.15 s, 30 Hz, 10 N·m) ==========")
-    fm_theory = cfg.input_torque_nm / cfg.g1.base_radius
+    print("\n========== 3. 三工况短时冒烟测试 (0.15 s, 30 Hz, RP2 负载 10 N·m) ==========")
+    fm_theory = cfg.nominal_mesh_force_n
     res_h = None
     for case in ("healthy", "crack", "missing"):
         t0 = time.perf_counter()

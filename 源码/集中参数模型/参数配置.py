@@ -1,22 +1,96 @@
 # -*- coding: utf-8 -*-
 """
-第一级直齿轮副（SS1.5-29 ↔ SS1.5-95）集中参数动力学模型（6-DOF LPM）参数配置
+第一级直齿轮副（SS1.5-29 ↔ SS1.5-95）精细化集中参数动力学模型（Stage1LPM v2）参数配置
 
-参数来源：
+参数与物理口径来源：
 1. 资料/定轴齿轮箱技术参数说明书.docx（KHK SS1.5 标准直齿轮，MB ER-16K 轴承）
-2. 源码/显式仿真/构建第一级齿轮健康与缺齿模型.py（S45C 材料、内孔半径、轴承刚度与阻尼）
-3. 附录/公式与模态.md（第一级 29/95 预载耦合模态与质量基准）
+2. 源码/显式仿真/构建第一级齿轮健康与缺齿模型.py（S45C 材料、精确渐开线轮廓、0.40 mm 齿面网格、
+   0.08 齿面摩擦系数、RP1 恒角速度驱动 + RP2 10 N·m 负载力矩、轴承刚度与阻尼）
+3. 源码/显式仿真/处理第一级仿真数据.py（5400 Hz 8 阶零相位抗混叠低通降采样至 12800 Hz，理论法向啮合力均值 149.36 N）
+4. Abruzzo et al., MMT 180 (2023) 105139 & Liang et al., MSSP 98 (2018) 852–876
 """
 
 from __future__ import annotations
 
 import math
 from dataclasses import dataclass, field
+from functools import cached_property
 from pathlib import Path
+from typing import Tuple
 
 # 项目根目录：毕业设计/
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DATA_DIR = PROJECT_ROOT / "数据"
+
+
+def _exact_involute_mass_and_inertia(
+    teeth: int,
+    module: float,
+    pressure_angle_deg: float,
+    face_width: float,
+    bore_radius: float,
+    density: float,
+    ha_star: float = 1.0,
+    c_star: float = 0.25,
+    n_flank: int = 40,
+    n_arc: int = 20,
+) -> Tuple[float, float]:
+    """按与 Abaqus 2D 显式模型完全一致的闭环渐开线齿廓（格林公式）计算精确质量与极转动惯量。"""
+    alpha = math.radians(pressure_angle_deg)
+    r = 0.5 * module * teeth
+    rb = r * math.cos(alpha)
+    ra = r + ha_star * module
+    rf = r - (ha_star + c_star) * module
+    step = 2.0 * math.pi / teeth
+
+    inv_a = math.tan(alpha) - alpha
+    psi_b = math.pi / (2.0 * teeth) + inv_a
+
+    def inv_theta(rk: float) -> float:
+        ak = math.acos(min(1.0, rb / rk))
+        return psi_b - (math.tan(ak) - ak)
+
+    r_start = max(rb, rf + 0.05e-3)
+    th_start = inv_theta(r_start)
+    th_root = min(th_start + 0.08 * step, 0.40 * step)
+
+    pts = [(rf * math.cos(-th_root), rf * math.sin(-th_root))]
+    for k in range(n_flank + 1):
+        rk = r_start + (ra - r_start) * k / float(n_flank)
+        th = -inv_theta(rk)
+        pts.append((rk * math.cos(th), rk * math.sin(th)))
+    th_tip = inv_theta(ra)
+    for k in range(1, n_arc):
+        th = -th_tip + (2.0 * th_tip) * k / float(n_arc)
+        pts.append((ra * math.cos(th), ra * math.sin(th)))
+    for k in range(n_flank, -1, -1):
+        rk = r_start + (ra - r_start) * k / float(n_flank)
+        th = inv_theta(rk)
+        pts.append((rk * math.cos(th), rk * math.sin(th)))
+    pts.append((rf * math.cos(th_root), rf * math.sin(th_root)))
+    next_root = step - th_root
+    for k in range(1, n_arc + 1):
+        th = th_root + (next_root - th_root) * k / float(n_arc)
+        pts.append((rf * math.cos(th), rf * math.sin(th)))
+
+    area_outer = 0.0
+    polar_j_outer = 0.0
+    for i in range(len(pts) - 1):
+        x0, y0 = pts[i]
+        x1, y1 = pts[i + 1]
+        cross = x0 * y1 - x1 * y0
+        area_outer += 0.5 * cross
+        polar_j_outer += (1.0 / 12.0) * cross * (
+            (x0 * x0 + x0 * x1 + x1 * x1) + (y0 * y0 + y0 * y1 + y1 * y1)
+        )
+
+    area_outer *= teeth
+    polar_j_outer *= teeth
+    area_bore = math.pi * (bore_radius ** 2)
+    polar_j_bore = 0.5 * math.pi * (bore_radius ** 4)
+    mass = density * face_width * (area_outer - area_bore)
+    inertia = density * face_width * (polar_j_outer - polar_j_bore)
+    return mass, inertia
 
 
 @dataclass(frozen=True)
@@ -55,18 +129,28 @@ class GearSpec:
     def dedendum_radius(self) -> float:
         return self.pitch_radius - (self.ha_star + self.c_star) * self.module
 
+    @cached_property
+    def _exact_mi(self) -> Tuple[float, float]:
+        return _exact_involute_mass_and_inertia(
+            teeth=self.teeth,
+            module=self.module,
+            pressure_angle_deg=self.pressure_angle_deg,
+            face_width=self.face_width,
+            bore_radius=self.bore_radius,
+            density=self.density,
+            ha_star=self.ha_star,
+            c_star=self.c_star,
+        )
+
     @property
     def mass(self) -> float:
-        """基于分度圆等效圆环面积计算齿轮质量（与 Abaqus 2D 平面模型误差 < 0.8%）。"""
-        area = math.pi * (self.pitch_radius**2 - self.bore_radius**2)
-        return self.density * self.face_width * area
+        """精确渐开线齿廓平面质量（kg）。"""
+        return self._exact_mi[0]
 
     @property
     def inertia(self) -> float:
-        """极转动惯量 I = 0.5 * rho * b * pi * (r^4 - r_bore^4) (kg*m^2)。"""
-        return 0.5 * self.density * self.face_width * math.pi * (
-            self.pitch_radius**4 - self.bore_radius**4
-        )
+        """精确渐开线齿廓极转动惯量（kg·m²）。"""
+        return self._exact_mi[1]
 
 
 @dataclass(frozen=True)
@@ -81,7 +165,7 @@ class BearingSpec:
 
 @dataclass
 class Stage1Config:
-    """第一级 29/95 直齿轮副 6-DOF 集中参数模型配置（SI 单位制）。"""
+    """第一级 29/95 直齿轮副精细化集中参数动力学模型配置（SI 单位制）。"""
 
     g1: GearSpec = field(default_factory=lambda: GearSpec("G1_SS1.5-29", teeth=29))
     g2: GearSpec = field(default_factory=lambda: GearSpec("G2_SS1.5-95", teeth=95))
@@ -92,24 +176,56 @@ class Stage1Config:
     bearing1: BearingSpec = field(default_factory=lambda: BearingSpec(1.0e8, 1.0e8, 700.0, 700.0))
     bearing2: BearingSpec = field(default_factory=lambda: BearingSpec(1.0e8, 1.0e8, 1500.0, 1500.0))
 
-    # 啮合阻尼比（文献常用 0.03~0.08，Abaqus v3 接触临界阻尼比为 0.03）
-    zeta_mesh: float = 0.05
+    # 齿面局部碰撞/材料波耗散阻尼比（参考 Abruzzo et al., MMT 2023 Sec. 6.2 标定值 0.01）
+    zeta_mesh: float = 0.010
+
+    # 齿面滑动库仑摩擦系数（与 Abaqus Explicit v3 TangentialBehavior table=((0.08,)) 严格一致）
+    friction_coeff: float = 0.08
+    friction_v_reg: float = 0.03    # 节点处相对滑动速度平滑正则化阈值 (m/s)
 
     # 齿侧半间隙 b_half (m)，总齿侧间隙为 2*b_half（默认 0.06 mm）
     backlash_half: float = 3.0e-5
 
-    # 电机恒速驱动等效扭转刚度与阻尼（抑制刚体转角漂移；也可切为 "torque_balanced"）
-    motor_drive_mode: str = "speed_controlled"
-    k_motor: float = 2.0e4     # N*m/rad
+    # 驱动边界模式：
+    # - "prescribed_speed": 与 Abaqus Explicit v3 VelocityBC(vr3=188.5) 严格一致，锁死主动轮转角扰动
+    # - "speed_controlled": 柔性电机扭转弹簧阻尼近似
+    # - "torque_balanced" : 双端纯力矩平衡自由系统
+    motor_drive_mode: str = "prescribed_speed"
+    k_motor: float = 2.0e4     # N*m/rad（仅 speed_controlled 模式使用）
     c_motor: float = 15.0      # N*m*s/rad
 
-    # 运行工况参数
-    input_freq_hz: float = 30.0     # 输入轴转频 (Hz)
-    input_torque_nm: float = 10.0   # 输入扭矩 (N*m)，与准静态 10 N·m 标定一致
+    # 运行工况参数（与 Abaqus Explicit v3 Load-Torque on Set_RP2 = 10000 N·mm = 10 N·m 严格对齐）
+    input_freq_hz: float = 30.0          # 输入轴转频 (Hz)
+    output_load_torque_nm: float = 10.0  # 从动大齿轮 RP2 负载阻力矩 (N*m)，理论平均啮合力 = 149.36 N
+
+    # 齿面离散几何传递误差尺度匹配（准静态正式网格 0.20 mm / 验证网格 0.15 mm -> Explicit v3 齿面网格 0.40 mm）
+    explicit_tooth_mesh_mm: float = 0.40
+    tvms_tooth_mesh_mm: float = 0.20
+    profile_harmonic_max: int = 6        # 单齿距周期接触轮廓保留至 6*fm1 = 5220 Hz (< 5400 Hz 抗混叠截止)
+
+    # 稳态预热与零相位抗混叠降采样（严格对齐 处理第一级仿真数据.py）
+    warmup_s: float = 0.15               # 负时间段稳态预热时长 (s)，消除启动瞬态对低频包络谱的污染
+    aa_oversample: int = 8               # 内部抗混叠采样倍率（8 * 12800 = 102400 Hz）
+    aa_cutoff_hz: float = 5400.0         # 8 阶零相位 Butterworth 低通截止频率 (Hz)
 
     @property
     def gear_ratio(self) -> float:
         return self.g2.teeth / self.g1.teeth
+
+    @property
+    def input_torque_nm(self) -> float:
+        """稳态平衡下的主动小齿轮驱动力矩 (N*m)。"""
+        return self.output_load_torque_nm / self.gear_ratio
+
+    @property
+    def output_torque_nm(self) -> float:
+        """从动大齿轮阻力矩 (N*m)。"""
+        return self.output_load_torque_nm
+
+    @property
+    def nominal_mesh_force_n(self) -> float:
+        """理论稳态平均法向啮合力 F_m = T_out / r_b2 (N)。"""
+        return self.output_load_torque_nm / self.g2.base_radius
 
     @property
     def omega_in(self) -> float:
@@ -128,11 +244,6 @@ class Stage1Config:
     def fm1_hz(self) -> float:
         """第一级啮合基频 (Hz)。"""
         return self.g1.teeth * self.input_freq_hz
-
-    @property
-    def output_torque_nm(self) -> float:
-        """理想稳态平衡下的从动轮阻力矩 (N*m)。"""
-        return self.input_torque_nm * self.gear_ratio
 
     @property
     def contact_ratio(self) -> float:
