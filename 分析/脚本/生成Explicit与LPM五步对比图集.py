@@ -898,7 +898,7 @@ def plot_summary(pdf: PdfPages, cases: Dict[str, CaseAnalysis]) -> None:
         "• 仅30 Hz、健康/单齿缺失两种工况，\n  不代表全转速域。\n"
         "• 仅0.598 s稳态段；频率分辨率受实际\n  窗长限制，零填充只细化网格。\n"
         "• 包络依赖2000~2500 Hz固定带通；\n  STFT依赖固定窗长。\n"
-        "• LPM v2已接入双刚度/接触几何空程、\n  0.08齿面摩擦与5400 Hz抗混叠，但不含\n  连续体轮盘高频弹性波与网格宽频底噪。\n"
+        "• LPM v3（光滑齿面）已接入双刚度/接触几何空程、\n  0.08齿面摩擦与5400 Hz抗混叠，但不含\n  连续体轮盘高频弹性波与网格宽频底噪。\n"
         "• 未做重复仿真或试验验证；不将幅值差\n  直接等同精度差。"
     )
     for x, text, color in ((0.065, common, "#eff6ff"), (0.37, difference, "#fff7ed"), (0.675, limitations, "#f8fafc")):

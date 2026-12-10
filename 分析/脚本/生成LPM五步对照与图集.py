@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
 """
-第一级齿轮副集中参数模型（Stage1LPM v2）独立五步分析图集生成脚本（15 页 A4 竖版打印版）
+第一级齿轮副集中参数模型（Stage1LPM v3）独立五步分析图集生成脚本（15 页 A4 竖版打印版）
 
-严格对标旧显式有限元图集《仿真健康与缺齿五步分析图集_打印版.pdf》的 15 页版式结构，
-独立展示 LPM v2 新仿真的健康基准（蓝）与第 15 号单齿缺失故障（红）对照：
+严格对标旧显式有限元图集《仿真健康与缺齿分析图集.pdf》的 15 页版式结构，
+独立展示 LPM v3 新仿真的健康基准（蓝）与第 15 号单齿缺失故障（红）对照：
   - P01：封面目录与关键参数速查
   - P02：模型对照（6-DOF 弯扭耦合动力学原理示意 + 准静态双刚度/脱啮空程激励对照）
   - P03~P12：步骤 1 ~ 步骤 5（每步 2 页，上半页健康、下半页缺齿，按 LPM 自身数据范围统一同轴/同色标）
@@ -12,7 +12,7 @@
   - P15：五步总结总览（健康 vs 缺齿四维核心特征同轴叠绘与定量结论）
 
 产出：
-  - PDF 报告：分析/结果/报告/LPM健康与缺齿五步分析图集_打印版.pdf
+  - PDF 报告：分析/结果/报告/LPM健康与缺齿分析图集.pdf
   - 汇总表格：分析/结果/表格/LPM健康/*.csv, 分析/结果/表格/LPM缺齿/*.csv,
               分析/结果/表格/LPM五步_健康vs缺齿核心特征对比总表.csv
   - 分步高清图与逐页预览：分析/结果/图形/LPM健康/, 分析/结果/图形/LPM缺齿/,
@@ -121,7 +121,7 @@ def load_lpm_metadata() -> dict:
 
 
 def run_lpm_internal_histories(meta: dict) -> Tuple[dict, dict, List[Tuple[float, str]]]:
-    """运行一次 64 子步 LPM v2 动力学积分，获取总接触力 Fm、动态变形 DTE、时变刚度 km 与模态频率。"""
+    """运行一次 64 子步 LPM v3 动力学积分，获取总接触力 Fm、动态变形 DTE、时变刚度 km 与模态频率。"""
     cfg = Stage1Config()
     m_h = Stage1LPM(cfg=cfg, case="healthy")
     m_m = Stage1LPM(cfg=cfg, case="missing")
@@ -150,6 +150,22 @@ def run_lpm_internal_histories(meta: dict) -> Tuple[dict, dict, List[Tuple[float
         initial_phase_rad=float(meta["final_missing_initial_phase_rad"]),
     )
     return res_h, res_m, coupled_modes
+
+
+def compute_contact_stats(res_h: dict, res_m: dict) -> dict:
+    """从稳态段动力学结果中提取图注所需的接触变形/接触力关键数值（避免在图注中写死数字）。"""
+    sh = (res_h["t"] >= SIM_TRIM_START_S) & (res_h["t"] <= SIM_TRIM_END_S)
+    sm = (res_m["t"] >= SIM_TRIM_START_S) & (res_m["t"] <= SIM_TRIM_END_S)
+    dte_h = res_h["DTE"][sh] * 1e6
+    dte_m = res_m["DTE"][sm] * 1e6
+    return {
+        "h_dte_min_um": float(np.min(dte_h)),
+        "h_dte_max_um": float(np.max(dte_h)),
+        "h_fm_min_n": float(np.min(res_h["Fm"][sh])),
+        "m_dte_min_um": float(np.min(dte_m)),
+        "m_dte_max_um": float(np.max(dte_m)),
+        "m_fm_max_n": float(np.max(res_m["Fm"][sm])),
+    }
 
 
 # ==============================================================================
@@ -190,7 +206,7 @@ def _draw_spring_2d(
     ax.plot(xs, ys, color=color, linewidth=lw, zorder=4)
 
 
-def build_p02_model_figures(coupled_modes: List[Tuple[float, str]]) -> Tuple[Path, Path]:
+def build_p02_model_figures(coupled_modes: List[Tuple[float, str]], stats: dict) -> Tuple[Path, Path]:
     """生成 P02 上下两张配对图：健康 LPM 原理与双刚度激励 vs 缺齿脱啮空程机理与激励突变。"""
     cfg = Stage1Config()
     tbl_h = load_stage1_fe_table("healthy", cfg=cfg)
@@ -324,7 +340,7 @@ def build_p02_model_figures(coupled_modes: List[Tuple[float, str]]) -> Tuple[Pat
         linespacing=1.42,
         bbox=dict(boxstyle="round,pad=0.32", facecolor="#F8FAFC", edgecolor="#CBD5E1", lw=0.9),
     )
-    ax_schem.set_title("① 第一级直齿轮副 6-DOF 弯扭耦合集中参数动力学模型（Stage1LPM v2）", fontsize=10.4, fontweight="bold", loc="left")
+    ax_schem.set_title("① 第一级直齿轮副 6-DOF 弯扭耦合集中参数动力学模型（Stage1LPM v3）", fontsize=10.4, fontweight="bold", loc="left")
 
     # 右上：健康双刚度
     ax_k.plot(tooth_grid, ka_h, color="#1D4ED8", linewidth=1.5, label=f"平均割线刚度 $k_a$（均值 {np.mean(ka_h):.1f} MN/m）")
@@ -362,7 +378,7 @@ def build_p02_model_figures(coupled_modes: List[Tuple[float, str]]) -> Tuple[Pat
     ax_em = fig.add_subplot(gs[1, 1], sharex=ax_km)
 
     # 左侧绘制 Abruzzo 分段非线性接触律 F_m(delta) 与缺齿三阶段演化框图
-    delta_um = np.linspace(-10.0, 4.2, 500)
+    delta_um = np.linspace(-10.0, max(4.2, stats["m_dte_max_um"] + 0.45), 500)
     delta_m = delta_um * 1e-6
     a1_ref = float(np.mean(tbl_h.a1_n_m))
     a2_ref = float(np.mean(tbl_h.a2_n_m2))
@@ -370,11 +386,13 @@ def build_p02_model_figures(coupled_modes: List[Tuple[float, str]]) -> Tuple[Pat
 
     ax_mech.plot(delta_um, fm_curve, color="#DC2626", linewidth=2.2, label=r"Abruzzo 二次接触律 $F_{\mathrm{el}}=(a_1+a_2\delta)\delta$")
     ax_mech.axvspan(-10.0, 0.0, color="#FEF08A", alpha=0.35, label=r"脱啮空档区 $\delta \leq 0 \Rightarrow F_m = 0\ \mathrm{N}$")
-    ax_mech.axvspan(0.14, 1.33, color="#DBEAFE", alpha=0.55, label="健康稳态工作区 (0.14~1.33 μm)")
-    ax_mech.scatter([-6.76, 3.62], [0.0, float((a1_ref + a2_ref * 3.62e-6) * 3.62e-6)], color=["#B45309", "#991B1B"], s=48, zorder=6)
+    d_lo, d_hi = stats["h_dte_min_um"], stats["h_dte_max_um"]
+    d_min, d_max = stats["m_dte_min_um"], stats["m_dte_max_um"]
+    ax_mech.axvspan(d_lo, d_hi, color="#DBEAFE", alpha=0.55, label=f"健康稳态工作区 ({d_lo:.2f}~{d_hi:.2f} μm)")
+    ax_mech.scatter([d_min, d_max], [0.0, float((a1_ref + a2_ref * d_max * 1e-6) * d_max * 1e-6)], color=["#B45309", "#991B1B"], s=48, zorder=6)
     ax_mech.annotate(
-        "#15 缺齿完全脱啮极值\nδ_min = -6.76 μm (Fm = 0 N)",
-        xy=(-6.76, 0.0),
+        f"#15 缺齿完全脱啮极值\nδ_min = {d_min:.2f} μm (Fm = 0 N)",
+        xy=(d_min, 0.0),
         xytext=(-9.5, 135.0),
         fontsize=8.2,
         fontweight="bold",
@@ -382,10 +400,10 @@ def build_p02_model_figures(coupled_modes: List[Tuple[float, str]]) -> Tuple[Pat
         bbox=dict(boxstyle="round,pad=0.25", facecolor="#FFFBEB", edgecolor="#F59E0B"),
         arrowprops=dict(arrowstyle="->", color="#B45309", lw=1.1),
     )
-    f_imp_est = float((a1_ref + a2_ref * 3.62e-6) * 3.62e-6)
+    f_imp_est = float((a1_ref + a2_ref * d_max * 1e-6) * d_max * 1e-6)
     ax_mech.annotate(
-        "#16 角外重啮合追赶碰撞\nδ_max = +3.62 μm (Fm_max = 285.1 N)",
-        xy=(3.62, min(f_imp_est, 580.0)),
+        f"#16 角外重啮合追赶碰撞\nδ_max = +{d_max:.2f} μm（含碰撞阻尼 Fm_max = {stats['m_fm_max_n']:.1f} N）",
+        xy=(d_max, f_imp_est),
         xytext=(-4.6, 390.0),
         fontsize=8.2,
         fontweight="bold",
@@ -394,8 +412,8 @@ def build_p02_model_figures(coupled_modes: List[Tuple[float, str]]) -> Tuple[Pat
         arrowprops=dict(arrowstyle="->", color="#991B1B", lw=1.1),
     )
     ax_mech.axhline(cfg.nominal_mesh_force_n, color="#475569", linestyle="--", linewidth=1.0, label="稳态均值法向力 149.4 N")
-    ax_mech.set_xlim(-10.0, 4.3)
-    ax_mech.set_ylim(-25.0, 560.0)
+    ax_mech.set_xlim(-10.0, max(4.3, d_max + 0.45))
+    ax_mech.set_ylim(-25.0, max(560.0, f_imp_est * 1.08))
     ax_mech.set_xlabel(r"有效啮合穿透变形 $\delta = \mathbf{v}_1^T\mathbf{q} - e_{\mathrm{gap}}(\theta_1)$ (μm)", fontsize=9.0)
     ax_mech.set_ylabel("弹性啮合接触力 (N)", fontsize=9.0)
     ax_mech.set_title("① 第 15 号齿全缺非线性接触机理：空程脱啮归零 → 自由加速追赶 → 重啮合冲击", fontsize=10.0, fontweight="bold")
@@ -1389,7 +1407,7 @@ def build_p13_impact_zoom_figures(impact_centers: List[float]) -> Tuple[Path, Pa
         for k in range(int(math.ceil(win_l_ms / tm1_ms)), int(math.floor(win_r_ms / tm1_ms)) + 1):
             ax.axvline(k * tm1_ms, color="#94A3B8", linestyle=":", linewidth=0.65, alpha=0.55, zorder=1)
 
-        ax.plot(th_ms, ah_w, color=C_HEALTHY, linewidth=1.15, alpha=0.78, label="健康基准 (LPM v2)", zorder=2)
+        ax.plot(th_ms, ah_w, color=C_HEALTHY, linewidth=1.15, alpha=0.78, label="健康基准 (LPM v3)", zorder=2)
         ax.plot(tm_ms, am_w, color=C_MISSING, linewidth=1.35, alpha=0.95, label="缺齿故障 (SS1.5-95 单齿全缺)", zorder=3)
         ax.scatter([t_pk_ms], [v_pk], color="#991B1B", s=36, zorder=5)
 
@@ -1421,7 +1439,7 @@ def build_p13_impact_zoom_figures(impact_centers: List[float]) -> Tuple[Path, Pa
         rf"相对冲击中心时间 $\Delta t$ (ms)（中心时刻 $t_0 = {t0:.4f}\ \mathrm{{s}}$，竖虚线间距 = 1 个啮合周期 $T_{{m1}} \approx 1.15\ \mathrm{{ms}}$）",
         fontsize=9.8,
     )
-    fig.suptitle("LPM 缺齿仿真（v2）第 3 次冲击瞬间四通道时域波形放大对照（健康 vs 缺齿）", fontsize=13.5, fontweight="bold", y=0.992)
+    fig.suptitle("LPM 缺齿仿真（v3 光滑齿面）第 3 次冲击瞬间四通道时域波形放大对照（健康 vs 缺齿）", fontsize=13.5, fontweight="bold", y=0.992)
     fig.tight_layout()
     g1 = LPM_EXTRA_GRAPH_DIR / "LPM缺齿_冲击瞬间_图1_单次冲击四通道放大.png"
     fig.savefig(g1, bbox_inches="tight")
@@ -1540,7 +1558,7 @@ def build_p14_contact_force_figures(res_h: dict, res_m: dict, meta: dict, impact
     l1, lb1 = ax0.get_legend_handles_labels()
     l2, lb2 = ax0_r.get_legend_handles_labels()
     ax0.legend(l1 + l2, lb1 + lb2, loc="upper right", ncol=2, fontsize=8.0, framealpha=0.92)
-    ax0.set_title("① 激励源演化：#15 缺齿过啮合瞬间刚度跌至 ~101 MN/m，同时打开 +9.53 μm 几何脱啮空程", fontsize=10.6, fontweight="bold", loc="left")
+    ax0.set_title(f"① 激励源演化：#15 缺齿过啮合瞬间刚度跌至 ~{np.min(res_m['km'][mw]) * 1e-6:.0f} MN/m，同时打开 +{tbl_m.max_fault_gap_m * 1e6:.2f} μm 几何脱啮空程", fontsize=10.6, fontweight="bold", loc="left")
     ax0.grid(True, alpha=0.28)
 
     # Row 1: 总法向接触力 Fm 与动态啮合变形 DTE (delta)
@@ -1580,7 +1598,7 @@ def build_p14_contact_force_figures(res_h: dict, res_m: dict, meta: dict, impact
     l1, lb1 = ax1.get_legend_handles_labels()
     l2, lb2 = ax1_r.get_legend_handles_labels()
     ax1.legend(l1 + l2, lb1 + lb2, loc="upper right", ncol=2, fontsize=7.9, framealpha=0.92)
-    ax1.set_title("② 接触力与穿透变形：δ 跌至 -6.76 μm 触发完全脱啮归零（Fm = 0 N），随后追赶碰撞打出尖峰", fontsize=10.6, fontweight="bold", loc="left")
+    ax1.set_title(f"② 接触力与穿透变形：δ 跌至 {np.min(dte_m_um):.2f} μm 触发完全脱啮归零（Fm = 0 N），随后追赶碰撞打出尖峰", fontsize=10.6, fontweight="bold", loc="left")
     ax1.grid(True, alpha=0.28)
 
     # Row 2: 中间轴 RP2 两通道振动
@@ -1838,7 +1856,7 @@ def build_lpm_four_panel_overlay(impact_centers: List[float]) -> Path:
     ax.legend(loc="upper right", fontsize=8.1)
     ax.grid(True, alpha=0.25)
 
-    fig.suptitle("第一级齿轮副 LPM v2 健康与缺齿的五步分析对照", fontsize=13.5, fontweight="bold", y=0.992)
+    fig.suptitle("第一级齿轮副 LPM v3 健康与缺齿的五步分析对照", fontsize=13.5, fontweight="bold", y=0.992)
     fig.tight_layout()
     out_png = RESULT_GRAPH_DIR / "LPM五步_健康vs缺齿四维特征同轴叠绘总览.png"
     fig.savefig(out_png, bbox_inches="tight")
@@ -1891,7 +1909,7 @@ def build_lpm_print_pdf(
         row = rp2.loc[metric]
         return f"{row['健康基准']:.{digits}f} → {row['缺齿故障']:.{digits}f}"
 
-    out_pdf = RESULT_REPORT_DIR / "LPM健康与缺齿五步分析图集_打印版.pdf"
+    out_pdf = RESULT_REPORT_DIR / "LPM健康与缺齿分析图集.pdf"
     a4_size = (8.27, 11.69)
 
     paired_pages = [
@@ -1915,7 +1933,7 @@ def build_lpm_print_pdf(
         fig.text(
             0.06,
             0.935,
-            "第一级齿轮副健康 vs 缺齿 LPM 仿真五步分析图集（v2 · 5 周期 + 啮合力联动版）",
+            "第一级齿轮副健康 vs 缺齿 LPM 仿真五步分析图集（v3 光滑齿面 · 5 周期 + 啮合力联动版）",
             fontsize=13.6,
             fontweight="bold",
             color="#0f172a",
@@ -1942,8 +1960,9 @@ def build_lpm_print_pdf(
             y_cursor -= 0.041
 
         summary_text = (
-            f"Stage1LPM v2 分析窗口为 {SIM_TRIM_START_S:.2f}～{SIM_TRIM_END_S:.3f} s，共覆盖 {len(impact_centers)} 次第 15 号单齿缺失过啮合冲击。\n"
+            f"Stage1LPM v3 分析窗口为 {SIM_TRIM_START_S:.2f}～{SIM_TRIM_END_S:.3f} s，共覆盖 {len(impact_centers)} 次第 15 号单齿缺失过啮合冲击。\n"
             "模型接入准静态双刚度、+9.53 μm 故障几何脱啮空程与 μ=0.08 节点变向滑动摩擦，经 5400 Hz 抗混叠降采样至 12800 Hz。\n"
+            "v3 光滑齿面版直接采用 0.20 mm 准静态网格的齿面接触轮廓（不再放大至 Explicit 0.40 mm 粗网格水平），更接近真实光滑渐开线齿面。\n"
             "频谱覆盖 0～6400 Hz 并标定 LPM 线性化耦合模态；包络分析在 2000～2500 Hz 带通后解调（0.050～0.645 s 避开滤波边缘）。\n"
             "总法向啮合接触力、有效穿透变形与四通道轴心加速度共用时间轴，完整呈现“脱啮归零 → 追赶碰撞尖峰”的动力学闭环。"
         )
@@ -1966,8 +1985,8 @@ def build_lpm_print_pdf(
         for idx, (ptitle, img_h, img_m) in enumerate(paired_pages, start=2):
             fig = plt.figure(figsize=a4_size, facecolor="white")
             _draw_header_and_notes(fig, ptitle, idx, total_pages, note_top=0.125)
-            tag_h = "健康基准模型与准静态双刚度激励（LPM v2）" if idx == 2 else "健康基准（LPM v2）"
-            tag_m = "第 15 号齿全缺脱啮接触机理与空程激励（LPM v2）" if idx == 2 else "缺齿故障（第 15 号齿，LPM v2）"
+            tag_h = "健康基准模型与准静态双刚度激励（LPM v3）" if idx == 2 else "健康基准（LPM v3）"
+            tag_m = "第 15 号齿全缺脱啮接触机理与空程激励（LPM v3）" if idx == 2 else "缺齿故障（第 15 号齿，LPM v3）"
             _place_image_in_box(fig, img_h, (0.055, 0.540, 0.890, 0.375), tag_h, C_HEALTHY)
             _place_image_in_box(fig, img_m, (0.055, 0.140, 0.890, 0.375), tag_m, C_MISSING)
             _save_pdf_and_preview(pdf, fig, idx)
@@ -2013,9 +2032,9 @@ def build_lpm_print_pdf(
         # === P15：五步总结总览 ===
         fig = plt.figure(figsize=a4_size, facecolor="white")
         _draw_header_and_notes(fig, "五步总结总览   健康 vs 缺齿四维特征同轴叠绘与诊断结论", 15, total_pages, note_top=0.22)
-        _place_image_in_box(fig, overlay_png, (0.050, 0.360, 0.900, 0.555), "主力通道 RP2_A2 及四通道故障敏感度同图叠绘（LPM v2）", "#0f172a")
+        _place_image_in_box(fig, overlay_png, (0.050, 0.360, 0.900, 0.555), "主力通道 RP2_A2 及四通道故障敏感度同图叠绘（LPM v3）", "#0f172a")
         concl_box = (
-            "中间轴切向通道 RP2_A2（LPM v2：健康 → 缺齿）\n"
+            "中间轴切向通道 RP2_A2（LPM v3：健康 → 缺齿）\n"
             + rf"时域  RMS {pair('有效值RMS (m/s²)')} $\mathrm{{m/s^2}}$，稳态峰值 {pair('稳态峰值 (m/s²)')} $\mathrm{{m/s^2}}$。" + "\n"
             + rf"频域  1740 Hz 幅值 {pair('2fm1 (1740 Hz) 幅值 (m/s²)')} $\mathrm{{m/s^2}}$，二倍啮合频率边频比 {pair('2fm1 边频比 (%)')} %。" + "\n"
             + f"包络  2000～2500 Hz 滤波峭度 {pair('2000~2500 Hz 带通滤波峭度')}，9.16 Hz 峰噪比 {pair('9.16 Hz 真实峰噪比 SNR')}。\n"
@@ -2051,11 +2070,13 @@ def main() -> None:
     meta = load_lpm_metadata()
     impact_centers = [float(x) for x in meta.get("detected_lpm_impact_times_s", [0.14375, 0.25297, 0.36211, 0.47133, 0.58055])]
 
-    print("[1/5] 运行 64 子步 LPM v2 动力学积分以提取内部接触力、动态变形与模态频率...")
+    print("[1/5] 运行 64 子步 LPM v3 动力学积分以提取内部接触力、动态变形与模态频率...")
     res_h, res_m, coupled_modes = run_lpm_internal_histories(meta)
 
     print("[2/5] 绘制 P02 模型原理示意与步骤 1~5 配对分析图表...")
-    p02_figs = build_p02_model_figures(coupled_modes)
+    stats = compute_contact_stats(res_h, res_m)
+    print("    接触统计:", {k: round(v, 3) for k, v in stats.items()})
+    p02_figs = build_p02_model_figures(coupled_modes, stats)
     s1_figs = run_step1(impact_centers)
     s2_figs = run_step2()
     s3_figs = run_step3(coupled_modes)

@@ -166,9 +166,13 @@ def main() -> None:
         paths[case] = str(write_waveform(result, case_cn).relative_to(PROJECT_ROOT))
 
     cfg_meta = Stage1Config()
+    profile_scale = Stage1LPM(cfg=cfg_meta, case="healthy").stage1_tbl.mesh_profile_scale
     metadata = {
         "generated_at": datetime.now().astimezone().isoformat(),
-        "model": "Stage1LPM v2 (Abruzzo Dual-Stiffness + Contact-Gap/STE + Sliding Friction + 5400Hz AA)",
+        "model": "Stage1LPM v3 smooth-flank (Abruzzo Dual-Stiffness + Contact-Gap/STE + Sliding Friction + 5400Hz AA)",
+        "profile_target_mesh_mm": cfg_meta.profile_target_mesh_mm,
+        "tvms_tooth_mesh_mm": cfg_meta.tvms_tooth_mesh_mm,
+        "mesh_profile_scale": profile_scale,
         "solver": "RK4",
         "final_substeps_per_output": 64,
         "aa_oversample": cfg_meta.aa_oversample,

@@ -127,7 +127,7 @@ def load_stage1_fe_table(
     thc_60_raw = df_h["theta_contact_rad"].to_numpy(dtype=np.float64)
 
     scale, exponent = _estimate_mesh_profile_scale(
-        explicit_mesh_mm=cfg.explicit_tooth_mesh_mm,
+        explicit_mesh_mm=cfg.profile_target_mesh_mm,
         tvms_mesh_mm=cfg.tvms_tooth_mesh_mm,
     )
     thc_60_clean = _bandlimit_periodic(

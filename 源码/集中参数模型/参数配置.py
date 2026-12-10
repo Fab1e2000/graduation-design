@@ -198,8 +198,10 @@ class Stage1Config:
     input_freq_hz: float = 30.0          # 输入轴转频 (Hz)
     output_load_torque_nm: float = 10.0  # 从动大齿轮 RP2 负载阻力矩 (N*m)，理论平均啮合力 = 149.36 N
 
-    # 齿面离散几何传递误差尺度匹配（准静态正式网格 0.20 mm / 验证网格 0.15 mm -> Explicit v3 齿面网格 0.40 mm）
-    explicit_tooth_mesh_mm: float = 0.40
+    # 齿面离散几何轮廓（无载接触建立角起伏）的目标网格尺度：
+    # - v3 光滑齿面版（当前正式）：0.20 mm，即直接采用准静态正式网格数据，折算系数 = 1；
+    # - v2 网格对齐版（已归档）  ：0.40 mm，按 0.20/0.15 mm 收敛规律放大约 2.50 倍以模仿 Explicit v3 的粗齿面网格。
+    profile_target_mesh_mm: float = 0.20
     tvms_tooth_mesh_mm: float = 0.20
     profile_harmonic_max: int = 6        # 单齿距周期接触轮廓保留至 6*fm1 = 5220 Hz (< 5400 Hz 抗混叠截止)
 
