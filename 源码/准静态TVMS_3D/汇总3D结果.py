@@ -146,6 +146,8 @@ def main():
         row['phase_rad'] = math.radians(row['phase_deg'])
         full.append(row)
     write_csv(out_f, full, fields + ['data_source', 'reconstructed'])
+    write_csv(out_f.with_name(out_f.stem + '_60pt.csv'), full[::2],
+              fields + ['data_source', 'reconstructed'])
 
     boundary = []
     for phase in (expected_f[0], expected_f[-1]):
