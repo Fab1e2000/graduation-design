@@ -134,7 +134,7 @@ def create_gear(model, name, Z, offset, active_direction):
     bore_edges, axial_edges, crack_edges = [], [], []
     active_centers = [a for a in centers if angular_distance(a, active_direction) <= 3.5 * p['step']]
     for edge in part.edges:
-        pts = [tuple(v.coordinate) for v in edge.vertices]
+        pts = [tuple(v.coordinate) for v in edge.getVertices()]
         pt = edge.pointOn[0]
         zvals = [v[2] for v in pts]
         radial = math.hypot(pt[0], pt[1])
