@@ -32,6 +32,7 @@
 
 - 构建后所有单元必须为 `C3D8R`，轴向节点层数必须为 11（10 层单元）。
 - 角点 Jacobi 非正单元触发局部平滑；仍非正则拒绝生成输入。
+- N80 故障基准使用 `TVMS3D_SMOOTH_BAD=0`，以 Abaqus 前处理 DAT 的零体积/负 Jacobi 门禁为准；裂纹槽口分区半径取 1.2 mm。
 - 求解器检查 STA 完成、ODB/DAT 存在、零体积/负 Jacobi 关键字、CSV 单行、相位一致、`valid/converged/reached_target_torque=true`。
 - 全周期重建拒绝重复相位和无效行；窗口边界 TVMS 偏差须 <3%。
 
