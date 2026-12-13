@@ -16,7 +16,10 @@ import mesh
 from abaqus import mdb
 from abaqusConstants import *
 
-SCRIPT_DIR = os.environ.get('TVMS3D_SCRIPT_DIR', os.path.dirname(os.path.abspath(__file__)))
+SCRIPT_DIR = os.environ.get('TVMS3D_SCRIPT_DIR')
+if not SCRIPT_DIR:
+    # abaqus cae noGUI 不保证定义 __file__，默认值必须延迟求值。
+    SCRIPT_DIR = os.path.dirname(os.path.abspath(globals()['__file__'])) if '__file__' in globals() else os.getcwd()
 CRACK_FILE = os.path.join(SCRIPT_DIR, '裂纹几何函数.py')
 _spec = importlib.util.spec_from_file_location('tvms3d_crack_geometry', CRACK_FILE)
 crack_geometry = importlib.util.module_from_spec(_spec)
@@ -249,9 +252,11 @@ def build():
     for inst, rpset, cname in ((inst29, set_rp1, 'Coup_29'), (inst95, set_rp2, 'Coup_95')):
         model.Coupling(name=cname, controlPoint=rpset, surface=inst.surfaces['Surf_Bore'],
                        influenceRadius=WHOLE_SURFACE, couplingType=KINEMATIC,
-                       u1=ON, u2=ON, u3=ON, ur1=ON, ur2=ON, ur3=ON)
+                       u1=ON, u2=ON, ur3=ON)
         model.DisplacementBC(name='Sym-' + inst.name, createStepName='Initial',
                              region=inst.sets['Set_Symmetry'], u3=0.0, ur1=0.0, ur2=0.0)
+        model.DisplacementBC(name='Axis-' + inst.name, createStepName='Initial', region=rpset,
+                             u3=0.0, ur1=0.0, ur2=0.0)
     contact = model.ContactProperty('IntProp-Gear')
     contact.TangentialBehavior(formulation=FRICTIONLESS)
     contact.NormalBehavior(pressureOverclosure=HARD, allowSeparation=ON)
@@ -259,14 +264,14 @@ def build():
                                      inst95.surfaces['Surf_Teeth'], FINITE_SLIDING, 'IntProp-Gear')
     model.StaticStep(name='Preload', previous='Initial', nlgeom=ON,
                      initialInc=0.1, minInc=1e-8, maxInc=1.0, maxNumInc=100)
-    model.fieldOutputRequests['F-Output-1'].setValues(variables=('S',), numIntervals=1)
+    model.fieldOutputRequests['F-Output-1'].setValues(variables=('S', 'U'), numIntervals=1)
     model.DisplacementBC(name='Pre-RP1', createStepName='Preload', region=set_rp1,
                          u1=0.0, u2=0.0, u3=0.0, ur1=0.0, ur2=0.0, ur3=0.0)
     model.DisplacementBC(name='Pre-RP2', createStepName='Preload', region=set_rp2,
                          u1=0.0, u2=0.0, u3=0.0, ur1=0.0, ur2=0.0, ur3=PRELOAD_ANGLE)
     model.StaticStep(name='Load', previous='Preload', nlgeom=ON,
                      initialInc=0.01, minInc=1e-9, maxInc=0.0125, maxNumInc=200)
-    model.fieldOutputRequests['F-Output-1'].setValues(variables=('S',), numIntervals=1)
+    model.fieldOutputRequests['F-Output-1'].setValues(variables=('S', 'U'), numIntervals=1)
     model.TabularAmplitude(name='Amp-Input', timeSpan=STEP, data=((0.0, 0.0), (1.0, 1.0)))
     model.boundaryConditions['Pre-RP1'].setValuesInStep(stepName='Load', ur3=ROTATION_RANGE,
                                                        amplitude='Amp-Input')
