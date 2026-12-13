@@ -120,7 +120,7 @@ def create_gear(model, name, Z, offset, active_direction):
     sk_name = 'Profile_' + name
     sketch, p, centers = make_profile_sketch(model, sk_name, Z, offset, missing)
     part = model.Part(name=name, dimensionality=THREE_D, type=DEFORMABLE_BODY)
-    part.BaseSolid(sketch=sketch, depth=HALF_WIDTH)
+    part.BaseSolidExtrude(sketch=sketch, depth=HALF_WIDTH)
     del model.sketches[sk_name]
     crack_info = None
     if cracked:
