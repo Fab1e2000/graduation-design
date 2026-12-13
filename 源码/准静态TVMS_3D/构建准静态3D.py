@@ -176,7 +176,7 @@ def create_gear(model, name, Z, offset, active_direction):
                             minSizeFactor=0.25, constraint=FINER)
     axial_size = HALF_WIDTH / float(AXIAL_LAYERS)
     part.seedEdgeBySize(edges=axial_edges, size=axial_size, deviationFactor=0.05,
-                        minSizeFactor=0.45, constraint=FINER, bias=SINGLE)
+                        minSizeFactor=0.45, constraint=FINER)
     axial_labels = {e.index for e in axial_edges}
     front_labels = {e.index for e in front_edges}
     front_faces = [f for f in part.faces if all(e.index in front_labels for e in f.getEdges())]
