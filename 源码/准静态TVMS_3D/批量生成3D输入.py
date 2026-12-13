@@ -53,9 +53,9 @@ def main():
         model = mdb.models[base_meta['model_name']]
         assembly = model.rootAssembly
         assembly.rotate(instanceList=('Gear_29-1',), axisPoint=(0.0, 0.0, 0.0),
-                        axisDirection=(0.0, 0.0, 1.0), angle=delta)
+                        axisDirection=(0.0, 0.0, 1.0), angle=math.degrees(delta))
         assembly.rotate(instanceList=('Gear_95-1',), axisPoint=(93.0, 0.0, 0.0),
-                        axisDirection=(0.0, 0.0, 1.0), angle=-(29.0 / 95.0) * delta)
+                        axisDirection=(0.0, 0.0, 1.0), angle=-math.degrees((29.0 / 95.0) * delta))
         for name in list(mdb.jobs.keys()):
             del mdb.jobs[name]
         job = mdb.Job(name=job_name, model=model.name, type=ANALYSIS,
@@ -67,6 +67,8 @@ def main():
         meta.update(job_name=job_name, phase_deg=phase, phase_rad=math.radians(phase),
                     base_cae=args.base_cae, base_phase_deg=base_phase,
                     instance_rotation_29_rad=delta, instance_rotation_95_rad=-(29.0 / 95.0) * delta,
+                    instance_rotation_29_deg=math.degrees(delta),
+                    instance_rotation_95_deg=-math.degrees((29.0 / 95.0) * delta),
                     mesh_reused=True, load_step_timePeriod=0.5, cpus=args.cpus, input_path=str(inp))
         (work / (job_name + '_meta.json')).write_text(
             json.dumps(meta, ensure_ascii=False, indent=2), encoding='utf-8')
