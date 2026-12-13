@@ -15,7 +15,9 @@
 from __future__ import annotations
 
 import math
+import hashlib
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Literal, Tuple
 
 import numpy as np
@@ -83,6 +85,13 @@ class PeriodicStiffnessTable:
     dphase: float               # 相位步长 (rad)
     n_pts: int                  # 点数 N
     source_desc: str = ""
+    # 后端溯源元数据；新增字段均有默认值，保持旧构造调用兼容。
+    backend: str = "2d_fe"
+    model_dimension: str = "2d"
+    source_path: str = ""
+    source_sha256: str = ""
+    n_pts_per_pitch: int = 60
+    data_semantics: str = "2d_mesh_scaled_periodic"
 
     def eval_scalar(self, theta1_rad: float) -> Tuple[float, float]:
         """兼容旧接口：标量快速线性周期插值，返回 (km [N/m], ste [m])。"""
@@ -114,9 +123,17 @@ def load_stage1_fe_table(
     """
     加载第一级（29/95）Abaqus 准静态有限元 TVMS/STE/接触建立角正式数据，
     构建 Abruzzo (2023) 双刚度二次响应曲面及无载接触几何空程激励表。
+
+    默认 2d_fe 保持原处理逐元素不变。显式 3d_fe_120 / 3d_fe_60 直接读取
+    绝对物理量，不做 FFT、轮廓折算或无效位填补；任何输入不合格均立即报错。
     """
     cfg = cfg if cfg is not None else Stage1Config()
     rb1_m = cfg.g1.base_radius
+
+    if cfg.fe_backend != "2d_fe":
+        return _load_stage1_3d_fe_table(case, cfg, rb1_m=rb1_m)
+    if cfg.fe_3d_path is not None or cfg.fe_3d_paths:
+        raise ValueError("提供 3D CSV 路径时必须显式选择 3d_fe_120 或 3d_fe_60 后端")
 
     healthy_path = DATA_DIR / "准静态" / "TVMS_S1_健康_10Nm_0.20mm.csv"
     df_h = pd.read_csv(healthy_path).iloc[:-1].reset_index(drop=True)  # 60 点严格单齿距
@@ -218,4 +235,141 @@ def load_stage1_fe_table(
         dphase=dphase,
         n_pts=n_pts,
         source_desc=desc,
+        source_path=str(healthy_path if case == "healthy" else csv_path),
+        n_pts_per_pitch=n_pts if case == "healthy" else n_pts // 95,
+    )
+
+
+def _read_bool_column(df: pd.DataFrame, column: str, path: Path) -> np.ndarray:
+    """严格解析 CSV 布尔列，拒绝缺失、未知字符串和非 0/1 数值。"""
+    def parse(value: object) -> bool:
+        if isinstance(value, (bool, np.bool_)):
+            return bool(value)
+        text = str(value).strip().lower()
+        if text in ("true", "1"):
+            return True
+        if text in ("false", "0"):
+            return False
+        raise ValueError(f"3D 表布尔列 {column!r} 含非法值 {value!r}: {path}")
+
+    try:
+        return df[column].map(parse).to_numpy(dtype=bool)
+    except (ValueError, TypeError) as exc:
+        raise ValueError(f"3D 表布尔列 {column!r} 无效: {path}: {exc}") from exc
+
+
+def _load_stage1_3d_fe_table(
+    case: FaultCase,
+    cfg: Stage1Config,
+    *,
+    rb1_m: float,
+) -> PeriodicStiffnessTable:
+    """严格加载 3D 半开单周期 CSV；所有物理量均为绝对量，直接使用。"""
+    if case not in ("healthy", "crack", "missing"):
+        raise ValueError(f"不支持的工况类型: {case}，应为 healthy / crack / missing")
+    if cfg.fe_backend not in ("3d_fe_120", "3d_fe_60"):
+        raise ValueError(
+            f"不支持的准静态后端: {cfg.fe_backend!r}，"
+            "应为 2d_fe / 3d_fe_120 / 3d_fe_60"
+        )
+    n_per_pitch = 120 if cfg.fe_backend == "3d_fe_120" else 60
+    pitches = 1 if case == "healthy" else 95
+    expected_n = n_per_pitch * pitches
+    period_rad = pitches * (2.0 * math.pi / cfg.g1.teeth)
+
+    tag = {"healthy": "健康", "crack": "裂纹", "missing": "缺齿"}[case]
+    default_name = (
+        f"TVMS_S1_3D_健康_10Nm_{n_per_pitch}pt.csv"
+        if case == "healthy"
+        else f"TVMS_S1_3D_{tag}_10Nm_全周期.csv"
+    )
+    default_path = DATA_DIR / "准静态3D" / default_name
+    explicit_path = cfg.fe_3d_path if cfg.fe_3d_path is not None else cfg.fe_3d_paths.get(case)
+    path = Path(explicit_path).expanduser() if explicit_path is not None else default_path
+    if not path.is_file():
+        raise FileNotFoundError(f"显式 3D 后端所需 CSV 不存在，未回退 2D: {path}")
+
+    required = (
+        "phase_deg", "phase_rad", "km_N_m", "km_secant_N_m",
+        "theta_contact_rad", "ste_mm", "valid", "contact_active",
+    )
+    try:
+        df = pd.read_csv(path)
+    except Exception as exc:
+        raise ValueError(f"无法读取 3D CSV: {path}: {exc}") from exc
+    missing = [column for column in required if column not in df.columns]
+    if missing:
+        raise ValueError(f"3D CSV 缺少列 {missing}: {path}")
+    if len(df) != expected_n:
+        raise ValueError(
+            f"3D CSV 点数错误: {path}，得到 {len(df)}，"
+            f"应为 {expected_n}（{n_per_pitch} 点/齿距 × {pitches} 齿距）"
+        )
+
+    numeric: dict[str, np.ndarray] = {}
+    for column in required[:6]:
+        try:
+            values = pd.to_numeric(df[column], errors="raise").to_numpy(dtype=np.float64)
+        except (ValueError, TypeError) as exc:
+            raise ValueError(f"3D CSV 数值列 {column!r} 非法: {path}: {exc}") from exc
+        if not np.all(np.isfinite(values)):
+            raise ValueError(f"3D CSV 数值列 {column!r} 含非有限值: {path}")
+        numeric[column] = values
+    valid = _read_bool_column(df, "valid", path)
+    _read_bool_column(df, "contact_active", path)  # False 表示真实脱啮，不填补。
+    invalid = np.flatnonzero(~valid)
+    if len(invalid):
+        raise ValueError(f"3D CSV 含 valid=False 行 {invalid[:10].tolist()}（共 {len(invalid)} 行）: {path}")
+
+    phase = numeric["phase_rad"]
+    phase_deg = numeric["phase_deg"]
+    expected_phase = np.arange(expected_n, dtype=np.float64) * (period_rad / expected_n)
+    expected_deg = np.degrees(expected_phase)
+    if not np.allclose(phase, expected_phase, rtol=1.0e-8, atol=1.0e-10):
+        raise ValueError(f"3D CSV phase_rad 必须为从 0 开始的均匀严格半开周期: {path}")
+    if not np.allclose(phase_deg, expected_deg, rtol=1.0e-8, atol=1.0e-8):
+        raise ValueError(f"3D CSV phase_deg 必须为从 0 开始的均匀严格半开周期: {path}")
+    if not np.allclose(phase_deg, np.degrees(phase), rtol=1.0e-8, atol=1.0e-8):
+        raise ValueError(f"3D CSV phase_deg 与 phase_rad 不一致: {path}")
+    if phase[-1] >= period_rad or np.any(np.diff(phase) <= 0.0):
+        raise ValueError(f"3D CSV 相位必须严格递增且不含周期终点: {path}")
+
+    km = numeric["km_N_m"]
+    ka = numeric["km_secant_N_m"]
+    ste_m = numeric["ste_mm"] * 1.0e-3
+    egap_m = numeric["theta_contact_rad"] * rb1_m
+    dphase = period_rad / float(expected_n)
+    degap_dphi = (np.roll(egap_m, -1) - np.roll(egap_m, 1)) / (2.0 * dphase)
+
+    # 与 2D 完全相同的 Abruzzo a1/a2 公式；3D 的 km/ka/ste/egap 不裁剪、不平滑。
+    a2 = (ka - km) / np.maximum(0.45 * ste_m, 1.0e-9)
+    a1 = np.maximum(ka - a2 * ste_m, 0.25 * ka)
+    source_hash = hashlib.sha256(path.read_bytes()).hexdigest()
+    return PeriodicStiffnessTable(
+        name=f"Stage1_FE_{case}",
+        period_rad=period_rad,
+        phase_rad=phase,
+        km_n_m=km,
+        ka_n_m=ka,
+        ste_m=ste_m,
+        egap_m=egap_m,
+        degap_dphi_m_rad=degap_dphi,
+        a1_n_m=a1,
+        a2_n_m2=a2,
+        km_mean=float(np.mean(km)),
+        ka_mean=float(np.mean(ka)),
+        max_fault_gap_m=0.0 if case == "healthy" else float(np.max(egap_m)),
+        mesh_profile_scale=1.0,
+        dphase=dphase,
+        n_pts=expected_n,
+        source_desc=(
+            f"Abaqus 3D 准静态{tag}绝对物理量 ({path.name}, {expected_n}点, "
+            f"{n_per_pitch}点/齿距, SHA256={source_hash[:12]})"
+        ),
+        backend=cfg.fe_backend,
+        model_dimension="3d",
+        source_path=str(path.resolve()),
+        source_sha256=source_hash,
+        n_pts_per_pitch=n_per_pitch,
+        data_semantics="3d_absolute_half_open_periodic",
     )

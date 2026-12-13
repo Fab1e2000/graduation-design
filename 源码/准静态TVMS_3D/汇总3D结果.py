@@ -141,7 +141,8 @@ def main():
             row['reconstructed'] = False
         else:
             row = interpolate_cycle(cycle, k * PITCH / n)
-        row['phase_deg'] = k * PITCH / n
+        # 与2D正式全周期一致：覆盖95个齿距的累计相位，而非每齿距回绕。
+        row['phase_deg'] = k * PITCH * 95.0 / (95 * n)
         row['phase_rad'] = math.radians(row['phase_deg'])
         full.append(row)
     write_csv(out_f, full, fields + ['data_source', 'reconstructed'])

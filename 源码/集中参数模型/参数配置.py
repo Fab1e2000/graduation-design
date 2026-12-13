@@ -205,6 +205,16 @@ class Stage1Config:
     tvms_tooth_mesh_mm: float = 0.20
     profile_harmonic_max: int = 6        # 单齿距周期接触轮廓保留至 6*fm1 = 5220 Hz (< 5400 Hz 抗混叠截止)
 
+    # 第一级准静态表后端：默认 2d_fe 完全沿用原 2D 处理链路；
+    # 3d_fe_120 / 3d_fe_60 显式读取 3D 绝对物理量（每齿距 120 / 60 点）。
+    # 3D 后端必须显式选择，缺文件或数据不合格会报错，绝不回退 2D。
+    fe_backend: str = "2d_fe"
+    # 可选显式 3D CSV 路径（healthy / crack / missing），优先于默认文件名。
+    # 使用显式路径时仍需选择 3d_fe_120 / 3d_fe_60 后端。
+    fe_3d_paths: dict[str, str | Path] = field(default_factory=dict)
+    # 便捷的单文件显式路径（仅单工况加载时使用）。
+    fe_3d_path: str | Path | None = None
+
     # 稳态预热与零相位抗混叠降采样（严格对齐 处理第一级仿真数据.py）
     warmup_s: float = 0.15               # 负时间段稳态预热时长 (s)，消除启动瞬态对低频包络谱的污染
     aa_oversample: int = 8               # 内部抗混叠采样倍率（8 * 12800 = 102400 Hz）

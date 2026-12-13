@@ -3,7 +3,7 @@
 
 严格沿用2D相位零点、S45C、10 N.m、0.001 rad位移控制、5%~50%反力矩口径。
 Z=0自由端，Z=7.5对称中面；RM3后处理乘2折回15 mm全齿宽。
-每个相位单独建模。承载区仅C3D8I六面体，无四面体。
+每个相位单独建模。承载区仅C3D8R六面体，无四面体。
 """
 import importlib.util
 import json
@@ -15,6 +15,7 @@ from caeModules import *
 import mesh
 from abaqus import mdb
 from abaqusConstants import *
+from part import FaceArray
 
 SCRIPT_DIR = os.environ.get('TVMS3D_SCRIPT_DIR')
 if not SCRIPT_DIR:
@@ -40,7 +41,7 @@ N_FLANK = int(os.environ.get('TVMS3D_N_FLANK', '80'))
 OUTPUT_INTERVALS = int(os.environ.get('TVMS3D_OUTPUT_INTERVALS', '80'))
 TOOTH_SIZE = float(os.environ.get('TVMS3D_TOOTH_SIZE_MM', '0.10'))
 ROOT_SIZE = float(os.environ.get('TVMS3D_ROOT_SIZE_MM', '0.17'))
-BODY_SIZE = float(os.environ.get('TVMS3D_BODY_SIZE_MM', '2.20'))
+BODY_SIZE = float(os.environ.get('TVMS3D_BODY_SIZE_MM', '2.80'))
 CRACK_SIZE = float(os.environ.get('TVMS3D_CRACK_SIZE_MM', '0.045'))
 AXIAL_LAYERS = int(os.environ.get('TVMS3D_AXIAL_LAYERS', '10'))
 CPUS = int(os.environ.get('TVMS3D_CPUS', '4'))
@@ -151,7 +152,9 @@ def create_gear(model, name, Z, offset, active_direction):
                 bore_edges.append(edge)
             elif radial >= p['rf'] - 0.15:
                 if abs(radial - p['rf']) <= 0.30:
-                    root_edges.append(edge)
+                    angle = math.atan2(pt[1], pt[0])
+                    if any(angular_distance(angle, a) <= 0.55 * p['step'] for a in active_centers):
+                        root_edges.append(edge)
                 else:
                     angle = math.atan2(pt[1], pt[0])
                     if any(angular_distance(angle, a) <= 0.55 * p['step'] for a in active_centers):
@@ -182,33 +185,48 @@ def create_gear(model, name, Z, offset, active_direction):
     front_faces = [f for f in part.faces if all(e in front_labels for e in f.getEdges())]
     if len(front_faces) != 1:
         raise RuntimeError('Expected one sweep source face, got %d' % len(front_faces))
-    # 3D拉伸实体默认采用六面体扫掠；显式C3D8I并在生成后断言无四面体。
-    part.setElementType(regions=(part.faces[:],),
-                        elemTypes=(mesh.ElemType(elemCode=C3D8I, elemLibrary=STANDARD),))
-    part.generateMesh()
+    # 3D拉伸实体默认采用六面体扫掠；显式C3D8R并在生成后断言无四面体。
+    part.setMeshControls(regions=part.cells[:], elemShape=HEX, technique=SWEEP)
+    part.setElementType(regions=(part.cells[:],),
+                        elemTypes=(mesh.ElemType(elemCode=C3D8R, elemLibrary=STANDARD),))
 
-    def side_faces(edges):
-        labels = {e.index for e in edges}
-        result = []
-        for face in part.faces:
-            edge_labels = set(face.getEdges())
-            # 只选连接Z=0与Z=7.5的侧面；排除含相同前缘边的对称端面。
-            if edge_labels & labels and edge_labels & axial_labels and edge_labels & front_labels:
-                result.append(face)
-        return result
-    part.Surface(side1Faces=side_faces(bore_edges), name='Surf_Bore')
-    part.Surface(side1Faces=side_faces(contact_edges), name='Surf_Teeth')
-    mid_faces = [f for f in part.faces if all(e.index not in axial_labels and
-                 abs(part.edges[e].pointOn[0][2] - HALF_WIDTH) < 1e-6 for e in f.getEdges())]
-    part.Set(faces=mid_faces, name='Set_Symmetry')
-    bad = [e.index for e in part.elements if e.type != C3D8I]
+    # 面心Z位于两端面之间的是拉伸侧面；按径号和齿角分类。
+    bore_side, contact_side = [], []
+    for face in part.faces:
+        center = face.pointOn[0]
+        if not (1e-5 < center[2] < HALF_WIDTH - 1e-5):
+            continue
+        radial = math.hypot(center[0], center[1])
+        if radial < BORE_RADIUS + 0.3:
+            bore_side.append(face)
+        elif p["rf"] + 0.02 < radial < p["ra"] - 0.05:
+            angle = math.atan2(center[1], center[0])
+            if any(angular_distance(angle, a) <= 0.55 * p["step"] for a in active_centers):
+                contact_side.append(face)
+    if not bore_side or not contact_side:
+        raise RuntimeError("side classification failed bore=%d contact=%d" %
+                           (len(bore_side), len(contact_side)))
+    part.Surface(side1Faces=FaceArray(bore_side), name="Surf_Bore")
+    part.Surface(side1Faces=FaceArray(contact_side), name="Surf_Teeth")
+    mid_faces = [f for f in part.faces if abs(f.pointOn[0][2] - HALF_WIDTH) < 1e-5]
+    if not mid_faces:
+        raise RuntimeError('mid face empty z=%r' % ([f.pointOn[0][2] for f in part.faces],))
+    part.Set(faces=FaceArray(mid_faces), name='Set_Symmetry')
+    part.generateMesh()
+    if len(part.elements) == 0:
+        raise RuntimeError('%s generated zero elements' % name)
+    bad = [e.index for e in part.elements if e.type != C3D8R]
     if bad:
-        raise RuntimeError('Non-C3D8I elements in load path: %d' % len(bad))
+        raise RuntimeError('Non-C3D8R elements in load path: %d' % len(bad))
     return part, dict(elements=len(part.elements), nodes=len(part.nodes),
                       active_tooth_centers_deg=[math.degrees(a) for a in active_centers],
                       contact_faces=len(part.surfaces['Surf_Teeth'].faces),
                       bore_faces=len(part.surfaces['Surf_Bore'].faces),
-                      axial_layers=AXIAL_LAYERS, element_code='C3D8I',
+                      axial_layers=AXIAL_LAYERS,
+                      axial_node_layers=len({round(n.coordinates[2], 6) for n in part.nodes}),
+                      front_edge_count=len(front_edges), fine_edge_count=len(fine_edges),
+                      root_edge_count=len(root_edges), axial_edge_count=len(axial_edges),
+                      element_code='C3D8R',
                       crack_geometry=crack_info, crack_mesh_mm=CRACK_SIZE if cracked else None,
                       all_elements_hex=True)
 
@@ -262,7 +280,7 @@ def build():
     contact.TangentialBehavior(formulation=FRICTIONLESS)
     contact.NormalBehavior(pressureOverclosure=HARD, allowSeparation=ON)
     model.SurfaceToSurfaceContactStd('Int-Contact', 'Initial', inst29.surfaces['Surf_Teeth'],
-                                     inst95.surfaces['Surf_Teeth'], FINITE_SLIDING, 'IntProp-Gear')
+                                     inst95.surfaces['Surf_Teeth'], FINITE, 'IntProp-Gear')
     model.StaticStep(name='Preload', previous='Initial', nlgeom=ON,
                      initialInc=0.1, minInc=1e-8, maxInc=1.0, maxNumInc=100)
     model.fieldOutputRequests['F-Output-1'].setValues(variables=('S', 'U'), numIntervals=1)
@@ -286,6 +304,18 @@ def build():
                   description='S1 3D %s phase %.8f deg half-width symmetry' % (CASE, PHASE_DEG),
                   numCpus=CPUS, numDomains=CPUS, multiprocessingMode=DEFAULT)
     job.writeInput(consistencyChecking=OFF)
+    # Abaqus Python未暴露HourglassControl方法；在模型数据区写入全局增强沙漏控制。
+    inp_path = os.path.join(WORKDIR, JOB_NAME + '.inp')
+    with open(inp_path, 'r', encoding='utf-8', errors='replace') as handle:
+        inp_text = handle.read()
+    if '*HOURGLASS CONTROL' not in inp_text.upper():
+        marker = '\n*STEP,'
+        pos = inp_text.upper().find(marker)
+        if pos < 0:
+            raise RuntimeError('Cannot locate step boundary for hourglass control')
+        inp_text = inp_text[:pos] + '\n*HOURGLASS CONTROL, ENHANCED\n' + inp_text[pos:]
+        with open(inp_path, 'w', encoding='utf-8', newline='\n') as handle:
+            handle.write(inp_text)
     if os.environ.get('TVMS3D_SAVE_CAE', '0') == '1':
         mdb.saveAs(pathName=os.path.join(WORKDIR, JOB_NAME + '.cae'))
     metadata = dict(job_name=JOB_NAME, case=CASE, phase_deg=PHASE_DEG,
@@ -298,7 +328,7 @@ def build():
                     preload_angle_rad=PRELOAD_ANGLE, output_intervals=OUTPUT_INTERVALS,
                     max_increment=0.0125, n_flank=N_FLANK, tooth_size_mm=TOOTH_SIZE,
                     root_size_mm=ROOT_SIZE, body_size_mm=BODY_SIZE, crack_size_mm=CRACK_SIZE,
-                    axial_layers=AXIAL_LAYERS, element_code='C3D8I', cpus=CPUS,
+                    axial_layers=AXIAL_LAYERS, element_code='C3D8R', cpus=CPUS,
                     contact='SurfaceToSurfaceContactStd_FRICTLESS_HARD_FINITE_SLIDING',
                     stiffness_method='tangent_5_50pct', gear29=info29, gear95=info95,
                     input_path=os.path.join(WORKDIR, JOB_NAME + '.inp'))

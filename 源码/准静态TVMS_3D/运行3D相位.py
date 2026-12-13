@@ -157,7 +157,7 @@ def main():
                        TVMS3D_JOB_NAME=item['job_name'], TVMS3D_CPUS=str(args.cpus),
                        TVMS3D_TOOTH_SIZE_MM=item.get('tooth_size_mm', '0.10'),
                        TVMS3D_ROOT_SIZE_MM=item.get('root_size_mm', '0.17'),
-                       TVMS3D_BODY_SIZE_MM=item.get('body_size_mm', '2.20'),
+                       TVMS3D_BODY_SIZE_MM=item.get('body_size_mm', '2.80'),
                        TVMS3D_CRACK_SIZE_MM=item.get('crack_size_mm', '0.045'))
             build_log = work / 'build.log'
             try:

@@ -40,7 +40,7 @@ def main():
                                  work_subdir=args.root_prefix + '\\p%06d' % idx,
                                  script_dir=args.script_dir, builder=args.script_dir + '\\' + args.builder_name,
                                  tooth_size_mm=args.tooth_size, root_size_mm=0.17,
-                                 body_size_mm=2.20, crack_size_mm=0.045))
+                                 body_size_mm=2.80, crack_size_mm=0.045))
     print('%s: %d phases, %.12f deg/step' % (args.case, len(indices), PITCH / n))
 
 
