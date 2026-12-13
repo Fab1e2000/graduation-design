@@ -135,7 +135,8 @@ def main():
         row['reconstructed'] = False
         local_rows.append(row)
     out_f = Path(args.fault_output)
-    write_csv(out_f.with_name(out_f.stem + '_局部.csv'), local_rows,
+    local_path = out_f.with_name(out_f.stem.replace('_全周期', '_%dpt_局部' % n))
+    write_csv(local_path, local_rows,
               fields + ['data_source', 'reconstructed'])
 
     center_index = int(round(CENTER_PITCH * n))
