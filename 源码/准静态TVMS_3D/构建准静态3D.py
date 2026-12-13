@@ -289,10 +289,10 @@ def create_gear(model, name, Z, offset, active_direction):
     axial_end2 = [edge for edge in axial_edges if edge.pointOn[0][2] >= HALF_WIDTH / 2.0]
     if axial_end1:
         part.seedEdgeByBias(biasMethod=SINGLE, end1Edges=axial_end1,
-                            minSize=0.45, maxSize=1.05, constraint=FINER)
+                            number=AXIAL_LAYERS, biasRatio=2.0, constraint=FINER)
     if axial_end2:
         part.seedEdgeByBias(biasMethod=SINGLE, end2Edges=axial_end2,
-                            minSize=0.45, maxSize=1.05, constraint=FINER)
+                            number=AXIAL_LAYERS, biasRatio=2.0, constraint=FINER)
     axial_labels = {e.index for e in axial_edges}
     front_labels = {e.index for e in front_edges}
     front_faces = [f for f in part.faces if all(e in front_labels for e in f.getEdges())]
