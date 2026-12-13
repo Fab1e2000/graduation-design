@@ -39,6 +39,7 @@ ROTATION_RANGE = 0.001
 PRELOAD_ANGLE = -1.0e-5
 TOOTH_PITCH_DEG = 360.0 / Z1
 N_FLANK = int(os.environ.get('TVMS3D_N_FLANK', '80'))
+SPLINE_SEGMENT_POINTS = int(os.environ.get('TVMS3D_SPLINE_SEGMENT_POINTS', '10'))
 OUTPUT_INTERVALS = int(os.environ.get('TVMS3D_OUTPUT_INTERVALS', '80'))
 TOOTH_SIZE = float(os.environ.get('TVMS3D_TOOTH_SIZE_MM', '0.10'))
 ROOT_SIZE = float(os.environ.get('TVMS3D_ROOT_SIZE_MM', '0.18'))
@@ -132,10 +133,12 @@ def make_profile_sketch(model, name, Z, offset, missing=False):
             right.append(polar(rk, a0 + th))
         right.reverse()
         right.append(polar(p['rf'], a0 + p['th_root']))
-        sketch.Spline(points=tuple(left))
+        for first in range(0, len(left) - 1, SPLINE_SEGMENT_POINTS):
+            sketch.Spline(points=tuple(left[first:min(first + SPLINE_SEGMENT_POINTS + 1, len(left))]))
         sketch.ArcByCenterEnds(center=(0.0, 0.0), point1=left[-1],
                                point2=right[0], direction=COUNTERCLOCKWISE)
-        sketch.Spline(points=tuple(right))
+        for first in range(0, len(right) - 1, SPLINE_SEGMENT_POINTS):
+            sketch.Spline(points=tuple(right[first:min(first + SPLINE_SEGMENT_POINTS + 1, len(right))]))
     # 相邻齿根圆弧必须首尾相接，因此统一按已有齿中心角生成。
     for idx, a0 in enumerate(centers):
         end = polar(p['rf'], a0 + p['th_root'])
@@ -282,9 +285,14 @@ def create_gear(model, name, Z, offset, active_direction):
     if crack_tip_edges:
         part.seedEdgeBySize(edges=crack_tip_edges, size=CRACK_TIP_SIZE, deviationFactor=0.01,
                             minSizeFactor=0.2, constraint=FINER)
-    axial_size = HALF_WIDTH / float(AXIAL_LAYERS)
-    part.seedEdgeBySize(edges=axial_edges, size=axial_size, deviationFactor=0.05,
-                        minSizeFactor=0.45, constraint=FINER)
+    axial_end1 = [edge for edge in axial_edges if edge.pointOn[0][2] < HALF_WIDTH / 2.0]
+    axial_end2 = [edge for edge in axial_edges if edge.pointOn[0][2] >= HALF_WIDTH / 2.0]
+    if axial_end1:
+        part.seedEdgeByBias(biasMethod=SINGLE, end1Edges=axial_end1,
+                            minSize=0.45, maxSize=1.05, constraint=FINER)
+    if axial_end2:
+        part.seedEdgeByBias(biasMethod=SINGLE, end2Edges=axial_end2,
+                            minSize=0.45, maxSize=1.05, constraint=FINER)
     axial_labels = {e.index for e in axial_edges}
     front_labels = {e.index for e in front_edges}
     front_faces = [f for f in part.faces if all(e in front_labels for e in f.getEdges())]
@@ -341,6 +349,7 @@ def create_gear(model, name, Z, offset, active_direction):
                       contact_faces=len(part.surfaces['Surf_Teeth'].faces),
                       bore_faces=len(part.surfaces['Surf_Bore'].faces),
                       axial_layers=AXIAL_LAYERS,
+                      axial_bias_min_mm=0.45, axial_bias_max_mm=1.05,
                       axial_node_layers=len({round(n.coordinates[2], 6) for n in part.nodes}),
                       front_edge_count=len(front_edges), fine_edge_count=len(fine_edges),
                       root_edge_count=len(root_edges), axial_edge_count=len(axial_edges),
@@ -433,7 +442,8 @@ def build():
                     reaction_scale_to_full_width=2.0, center_distance_mm=CENTER_DIST,
                     load_torque_Nmm=LOAD_TORQUE_NMM, rotation_range_rad=ROTATION_RANGE,
                     preload_angle_rad=PRELOAD_ANGLE, output_intervals=OUTPUT_INTERVALS,
-                    max_increment=0.0125, load_step_timePeriod=0.5, n_flank=N_FLANK, tooth_size_mm=TOOTH_SIZE,
+                    max_increment=0.0125, load_step_timePeriod=0.5, n_flank=N_FLANK,
+                    spline_segment_points=SPLINE_SEGMENT_POINTS, tooth_size_mm=TOOTH_SIZE,
                     root_size_mm=ROOT_SIZE, body_size_mm=BODY_SIZE, crack_size_mm=CRACK_SIZE,
                     axial_layers=AXIAL_LAYERS, partition_large_gear=PARTITION_LARGE,
                     element_code='C3D8R', cpus=CPUS,
