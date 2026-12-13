@@ -182,7 +182,7 @@ def create_gear(model, name, Z, offset, active_direction):
     front_faces = [f for f in part.faces if all(e in front_labels for e in f.getEdges())]
     if len(front_faces) != 1:
         raise RuntimeError('Expected one sweep source face, got %d' % len(front_faces))
-    part.setMeshControls(regions=part.faces[:], elemShape=HEX, technique=SWEEP)
+    part.setMeshControls(regions=front_faces, elemShape=HEX, technique=SWEEP)
     part.setElementType(regions=(part.faces[:],),
                         elemTypes=(mesh.ElemType(elemCode=C3D8I, elemLibrary=STANDARD),))
     part.generateMesh()
