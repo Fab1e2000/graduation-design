@@ -351,9 +351,14 @@ def _load_stage1_3d_fe_table(
         healthy_cfg = copy.copy(cfg)
         healthy_cfg.fe_3d_path = cfg.fe_3d_paths.get("healthy")
         healthy_cfg.fe_3d_paths = {}
-        healthy = _load_stage1_3d_fe_table("healthy", healthy_cfg, rb1_m=rb1_m)
-        healthy_gap = np.interp(phase, healthy.phase_rad, healthy.egap_m, period=healthy.period_rad)
-        max_fault_gap_m = float(np.max(egap_m - healthy_gap))
+        try:
+            healthy = _load_stage1_3d_fe_table("healthy", healthy_cfg, rb1_m=rb1_m)
+        except FileNotFoundError:
+            # 故障表可独立加载；仅附加空程溯源指标在健康表缺失时标记为NaN。
+            max_fault_gap_m = float("nan")
+        else:
+            healthy_gap = np.interp(phase, healthy.phase_rad, healthy.egap_m, period=healthy.period_rad)
+            max_fault_gap_m = float(np.max(egap_m - healthy_gap))
     return PeriodicStiffnessTable(
         name=f"Stage1_FE_{case}",
         period_rad=period_rad,
