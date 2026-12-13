@@ -289,10 +289,10 @@ def create_gear(model, name, Z, offset, active_direction):
     axial_end2 = [edge for edge in axial_edges if edge.pointOn[0][2] >= HALF_WIDTH / 2.0]
     if axial_end1:
         part.seedEdgeByBias(biasMethod=SINGLE, end1Edges=axial_end1,
-                            number=AXIAL_LAYERS, biasRatio=2.0, constraint=FINER)
+                            minSize=0.50, maxSize=1.05, constraint=FINER)
     if axial_end2:
         part.seedEdgeByBias(biasMethod=SINGLE, end2Edges=axial_end2,
-                            number=AXIAL_LAYERS, biasRatio=2.0, constraint=FINER)
+                            minSize=0.50, maxSize=1.05, constraint=FINER)
     axial_labels = {e.index for e in axial_edges}
     front_labels = {e.index for e in front_edges}
     front_faces = [f for f in part.faces if all(e in front_labels for e in f.getEdges())]
@@ -349,7 +349,7 @@ def create_gear(model, name, Z, offset, active_direction):
                       contact_faces=len(part.surfaces['Surf_Teeth'].faces),
                       bore_faces=len(part.surfaces['Surf_Bore'].faces),
                       axial_layers=AXIAL_LAYERS,
-                      axial_bias_min_mm=0.45, axial_bias_max_mm=1.05,
+                      axial_bias_min_mm=0.50, axial_bias_max_mm=1.05,
                       axial_node_layers=len({round(n.coordinates[2], 6) for n in part.nodes}),
                       front_edge_count=len(front_edges), fine_edge_count=len(fine_edges),
                       root_edge_count=len(root_edges), axial_edge_count=len(axial_edges),
