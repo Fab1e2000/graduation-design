@@ -44,6 +44,7 @@ TOOTH_SIZE = float(os.environ.get('TVMS3D_TOOTH_SIZE_MM', '0.10'))
 ROOT_SIZE = float(os.environ.get('TVMS3D_ROOT_SIZE_MM', '0.18'))
 BODY_SIZE = float(os.environ.get('TVMS3D_BODY_SIZE_MM', '2.80'))
 CRACK_SIZE = float(os.environ.get('TVMS3D_CRACK_SIZE_MM', '0.045'))
+PARTITION_LARGE = os.environ.get('TVMS3D_PARTITION_LARGE', '1') == '1'
 AXIAL_LAYERS = int(os.environ.get('TVMS3D_AXIAL_LAYERS', '10'))
 CPUS = int(os.environ.get('TVMS3D_CPUS', '4'))
 CASE = os.environ.get('TVMS3D_CASE', 'healthy').lower()
@@ -156,7 +157,7 @@ def create_gear(model, name, Z, offset, active_direction):
     # 用两条径向datum平面分出当前±3齿扇形，阻止局部0.10mm种子向整圈传播。
     # 仅大齿轮需要扇区隔离；小齿轮分区会在扫掠角点产生退化单元。
     sector_boundaries = ()
-    if Z >= 50:
+    if Z >= 50 and PARTITION_LARGE:
         sector_boundaries = (active_direction - 3.5 * gear_parameters(Z)['step'],
                              active_direction + 3.5 * gear_parameters(Z)['step'])
         for boundary in sector_boundaries:
@@ -377,7 +378,8 @@ def build():
                     preload_angle_rad=PRELOAD_ANGLE, output_intervals=OUTPUT_INTERVALS,
                     max_increment=0.0125, load_step_timePeriod=0.5, n_flank=N_FLANK, tooth_size_mm=TOOTH_SIZE,
                     root_size_mm=ROOT_SIZE, body_size_mm=BODY_SIZE, crack_size_mm=CRACK_SIZE,
-                    axial_layers=AXIAL_LAYERS, element_code='C3D8R', cpus=CPUS,
+                    axial_layers=AXIAL_LAYERS, partition_large_gear=PARTITION_LARGE,
+                    element_code='C3D8R', cpus=CPUS,
                     contact='SurfaceToSurfaceContactStd_FRICTLESS_HARD_FINITE_SLIDING',
                     stiffness_method='tangent_5_50pct', gear29=info29, gear95=info95,
                     input_path=os.path.join(WORKDIR, JOB_NAME + '.inp'),
