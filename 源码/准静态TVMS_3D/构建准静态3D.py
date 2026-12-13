@@ -327,7 +327,7 @@ def build():
                          u1=0.0, u2=0.0, u3=0.0, ur1=0.0, ur2=0.0, ur3=0.0)
     model.DisplacementBC(name='Pre-RP2', createStepName='Preload', region=set_rp2,
                          u1=0.0, u2=0.0, u3=0.0, ur1=0.0, ur2=0.0, ur3=PRELOAD_ANGLE)
-    model.StaticStep(name='Load', previous='Preload', nlgeom=ON,
+    model.StaticStep(name='Load', previous='Preload', nlgeom=ON, timePeriod=0.5,
                      initialInc=0.01, minInc=1e-9, maxInc=0.0125, maxNumInc=200)
     model.fieldOutputRequests['F-Output-1'].setValues(variables=('S', 'U'), numIntervals=1)
     model.TabularAmplitude(name='Amp-Input', timeSpan=STEP, data=((0.0, 0.0), (1.0, 1.0)))
