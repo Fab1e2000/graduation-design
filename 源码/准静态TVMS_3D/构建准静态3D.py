@@ -44,6 +44,7 @@ TOOTH_SIZE = float(os.environ.get('TVMS3D_TOOTH_SIZE_MM', '0.10'))
 ROOT_SIZE = float(os.environ.get('TVMS3D_ROOT_SIZE_MM', '0.18'))
 BODY_SIZE = float(os.environ.get('TVMS3D_BODY_SIZE_MM', '2.80'))
 CRACK_SIZE = float(os.environ.get('TVMS3D_CRACK_SIZE_MM', '0.045'))
+CRACK_TIP_SIZE = float(os.environ.get('TVMS3D_CRACK_TIP_SIZE_MM', '0.025'))
 PARTITION_LARGE = os.environ.get('TVMS3D_PARTITION_LARGE', '1') == '1'
 AXIAL_LAYERS = int(os.environ.get('TVMS3D_AXIAL_LAYERS', '10'))
 CPUS = int(os.environ.get('TVMS3D_CPUS', '4'))
@@ -80,6 +81,35 @@ def involute_angle(radius, p):
 
 def angular_distance(a, b):
     return abs((a - b + math.pi) % (2.0 * math.pi) - math.pi)
+
+
+def smooth_nonpositive_jacobian(part):
+    """定位角点Jacobi非正单元并局部平滑节点；仍失败则拒绝生成输入。"""
+    signs = [(-1,-1,-1),(1,-1,-1),(1,1,-1),(-1,1,-1),
+             (-1,-1,1),(1,-1,1),(1,1,1),(-1,1,1)]
+    node_map = {node.label: i for i, node in enumerate(part.nodes)}
+    labels = [node.label for node in part.nodes]
+    xyz = np.array([node.coordinates for node in part.nodes], dtype=float)
+    conn = np.array([element.connectivity for element in part.elements], dtype=int)
+    def bad_nodes():
+        coords = xyz[conn]
+        bad = np.zeros(len(coords), dtype=bool)
+        for xi, eta, zeta in signs:
+            dN = np.array([[sx*(1+sy*eta)*(1+sz*zeta),
+                            sy*(1+sx*xi)*(1+sz*zeta),
+                            sz*(1+sx*xi)*(1+sy*eta)] for sx,sy,sz in signs]) / 8.0
+            J = np.einsum('ni,enj->eij', dN, coords)
+            bad |= np.linalg.det(J) <= 1e-12
+        return np.unique(conn[bad])
+    for _ in range(2):
+        indices = bad_nodes()
+        if not len(indices):
+            return 0
+        bad_labels = [labels[i] for i in indices]
+        part.smoothNodes(nodes=part.nodes.sequenceFromLabels(labels=bad_labels))
+    if len(bad_nodes()):
+        raise RuntimeError('%s: nonpositive Jacobian remains after local smoothing' % part.name)
+    return len(bad_labels)
 
 
 def make_profile_sketch(model, name, Z, offset, missing=False):
@@ -153,6 +183,23 @@ def create_gear(model, name, Z, offset, active_direction):
         if not crack_faces:
             raise RuntimeError('Crack cut not found at expected 15-tooth root tip')
         crack_info['actual_crack_faces_near_tip'] = len(crack_faces)
+        # 在槽口/槽尖周围建立小圆柱分区，避免_root圆弧与槽壁交线处生成交叉四边形。
+        front_face = next(f for f in part.faces if abs(f.pointOn[0][2]) < 1e-6)
+        edge_map = {e.index: e for e in part.edges}
+        up_edge = edge_map[front_face.getEdges()[0]]
+        transform = part.MakeSketchTransform(sketchPlane=front_face, origin=(0.0, 0.0, 0.0),
+                                             sketchUpEdge=up_edge, sketchOrientation=RIGHT)
+        matrix = np.array(transform.matrix(), dtype=float).reshape(4, 3)
+        start_point = np.array([crack_info['start_point_local'][0], crack_info['start_point_local'][1], 0.0])
+        tip_point = np.array([tip[0], tip[1], 0.0])
+        center_global = 0.5 * (start_point + tip_point)
+        center_local = [float(np.dot(matrix[i], center_global - matrix[3])) for i in range(3)]
+        patch_sketch = model.ConstrainedSketch(name='CrackPatch_' + name, sheetSize=260.0, transform=transform)
+        patch_sketch.CircleByCenterPerimeter(center=(center_local[0], center_local[1]),
+                                             point1=(center_local[0] + 0.8, center_local[1]))
+        part.PartitionCellBySketch(cells=part.cells[:], sketch=patch_sketch,
+                                   sketchPlane=front_face, sketchUpEdge=up_edge)
+        del model.sketches['CrackPatch_' + name]
 
     # 用两条径向datum平面分出当前±3齿扇形，阻止局部0.10mm种子向整圈传播。
     # 仅大齿轮需要扇区隔离；小齿轮分区会在扫掠角点产生退化单元。
@@ -168,7 +215,7 @@ def create_gear(model, name, Z, offset, active_direction):
             part.PartitionCellByDatumPlane(cells=part.cells[:], datumPlane=part.datums[datum.id])
 
     front_edges, contact_edges, root_edges, fine_edges, partition_edges = [], [], [], [], []
-    bore_edges, axial_edges, crack_edges = [], [], []
+    bore_edges, axial_edges, crack_edges, crack_tip_edges = [], [], [], []
     active_centers = [a for a in centers if angular_distance(a, active_direction) <= 3.5 * p['step']]
     for edge in part.edges:
         pts = [tuple(edge.pointOn[0]), tuple(edge.pointOn[-1])]
@@ -195,6 +242,9 @@ def create_gear(model, name, Z, offset, active_direction):
             if near_tip:
                 crack_edges.append(edge)
                 fine_edges.append(edge)
+                if math.hypot(pt[0] - crack_info['tip_center_local'][0],
+                              pt[1] - crack_info['tip_center_local'][1]) < 0.15:
+                    crack_tip_edges.append(edge)
             elif radial < BORE_RADIUS + 0.3:
                 bore_edges.append(edge)
             elif radial >= p['rf'] - 0.15:
@@ -227,6 +277,9 @@ def create_gear(model, name, Z, offset, active_direction):
     if crack_edges:
         part.seedEdgeBySize(edges=crack_edges, size=CRACK_SIZE, deviationFactor=0.02,
                             minSizeFactor=0.25, constraint=FINER)
+    if crack_tip_edges:
+        part.seedEdgeBySize(edges=crack_tip_edges, size=CRACK_TIP_SIZE, deviationFactor=0.01,
+                            minSizeFactor=0.2, constraint=FINER)
     axial_size = HALF_WIDTH / float(AXIAL_LAYERS)
     part.seedEdgeBySize(edges=axial_edges, size=axial_size, deviationFactor=0.05,
                         minSizeFactor=0.45, constraint=FINER)
@@ -277,6 +330,7 @@ def create_gear(model, name, Z, offset, active_direction):
     part.generateMesh()
     if len(part.elements) == 0:
         raise RuntimeError('%s generated zero elements' % name)
+    smoothed = smooth_nonpositive_jacobian(part)
     bad = [e.index for e in part.elements if e.type != C3D8R]
     if bad:
         raise RuntimeError('Non-C3D8R elements in load path: %d' % len(bad))
@@ -290,7 +344,8 @@ def create_gear(model, name, Z, offset, active_direction):
                       root_edge_count=len(root_edges), axial_edge_count=len(axial_edges),
                       element_code='C3D8R',
                       crack_geometry=crack_info, crack_mesh_mm=CRACK_SIZE if cracked else None,
-                      all_elements_hex=True)
+                      crack_tip_mesh_mm=CRACK_TIP_SIZE if cracked else None,
+                      all_elements_hex=True, locally_smoothed_nodes=smoothed)
 
 
 def build():
