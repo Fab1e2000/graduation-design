@@ -10,6 +10,7 @@ import json
 import math
 import os
 import traceback
+import numpy as np
 
 from caeModules import *
 import mesh
@@ -125,11 +126,32 @@ def create_gear(model, name, Z, offset, active_direction):
     del model.sketches[sk_name]
     crack_info = None
     if cracked:
-        slot = model.ConstrainedSketch(name='CrackSlot_' + name, sheetSize=260.0)
-        crack_info = crack_geometry.draw_crack_slot(slot, Z=Z, angle_offset=offset)
-        # 草图位于XY平面，沿+Z贯穿半齿宽。
-        part.CutExtrude(sketch=slot, depth=HALF_WIDTH, flipExtent=OFF)
+        front_face = next(f for f in part.faces if abs(f.pointOn[0][2]) < 1e-6)
+        edge_map = {e.index: e for e in part.edges}
+        up_edge = edge_map[front_face.getEdges()[0]]
+        transform = part.MakeSketchTransform(sketchPlane=front_face, origin=(0.0, 0.0, 0.0),
+                                             sketchUpEdge=up_edge, sketchOrientation=RIGHT)
+        slot = model.ConstrainedSketch(name='CrackSlot_' + name, sheetSize=260.0, transform=transform)
+        geometry = crack_geometry.crack_slot_geometry(Z=Z, angle_offset=offset)
+        matrix = np.array(transform.matrix(), dtype=float).reshape(4, 3)
+        local_points = []
+        for point in geometry['polygon']:
+            global_point = np.array([point[0], point[1], 0.0])
+            local = [float(np.dot(matrix[i], global_point - matrix[3])) for i in range(3)]
+            local_points.append((local[0], local[1]))
+        for i, point in enumerate(local_points):
+            slot.Line(point1=point, point2=local_points[(i + 1) % len(local_points)])
+        crack_info = geometry['info']
+        part.CutExtrude(sketchPlane=front_face, sketchPlaneSide=SIDE1, sketchUpEdge=up_edge,
+                        sketchOrientation=RIGHT, sketch=slot, depth=HALF_WIDTH,
+                        flipExtrudeDirection=OFF)
         del model.sketches['CrackSlot_' + name]
+        tip = crack_info['tip_center_local']
+        crack_faces = [f for f in part.faces if 1e-5 < f.pointOn[0][2] < HALF_WIDTH - 1e-5 and
+                       math.hypot(f.pointOn[0][0] - tip[0], f.pointOn[0][1] - tip[1]) < 1.0]
+        if not crack_faces:
+            raise RuntimeError('Crack cut not found at expected 15-tooth root tip')
+        crack_info['actual_crack_faces_near_tip'] = len(crack_faces)
 
     # 用两条径向datum平面分出当前±3齿扇形，阻止局部0.10mm种子向整圈传播。
     # 仅大齿轮需要扇区隔离；小齿轮分区会在扫掠角点产生退化单元。

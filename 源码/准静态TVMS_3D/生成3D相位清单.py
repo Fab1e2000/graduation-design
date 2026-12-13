@@ -34,7 +34,9 @@ def main():
         for order, idx in enumerate(indices):
             phase = idx * PITCH / n
             tag = 'H' if args.case == 'healthy' else {'crack': 'C', 'missing': 'M'}[args.case]
-            name = 'S1_3D_%s_P%06d' % (tag, idx)
+            name = 'S1_3D_%s_N%d_P%06d_T%03d_R%03d_B%03d' % (
+                tag, n, idx, round(args.tooth_size * 1000),
+                round(0.18 * 1000), round(2.80 * 1000))
             writer.writerow(dict(index=order, case=args.case, phase_deg='%.12f' % phase,
                                  phase_index_in_pitch=idx % n, job_name=name,
                                  work_subdir=args.root_prefix + '\\p%06d' % idx,

@@ -28,14 +28,26 @@ def main():
     with open(args.manifest, encoding='utf-8-sig', newline='') as handle:
         items = sorted(csv.DictReader(handle), key=lambda r: int(r['index']))
     for item in items:
+        if base_meta['case'] != item['case']:
+            raise ValueError('基准CAE工况与manifest不符: %s vs %s' % (base_meta['case'], item['case']))
+        for key, default in (('tooth_size_mm', 0.10), ('root_size_mm', 0.18), ('body_size_mm', 2.80)):
+            if abs(float(base_meta[key]) - float(item.get(key, default))) > 1e-9:
+                raise ValueError('基准CAE网格参数与manifest不符: ' + key)
         work = Path(args.root) / item['work_subdir']
         work.mkdir(parents=True, exist_ok=True)
         job_name = item['job_name']
         inp = work / (job_name + '.inp')
+        phase = float(item['phase_deg'])
         if inp.is_file():
+            meta_path = work / (job_name + '_meta.json')
+            if not meta_path.is_file():
+                raise ValueError('已有INP缺少身份元数据，拒绝静默复用: ' + str(inp))
+            old_meta = json.loads(meta_path.read_text(encoding='utf-8-sig'))
+            if (old_meta['job_name'] != job_name or old_meta['case'] != item['case'] or
+                    abs(float(old_meta['phase_deg']) - phase) > 1e-8):
+                raise ValueError('已有INP身份不匹配，拒绝静默复用: ' + str(inp))
             print('[SKIP] ' + job_name, flush=True)
             continue
-        phase = float(item['phase_deg'])
         delta = math.radians(phase - base_phase)
         openMdb(args.base_cae)
         model = mdb.models[base_meta['model_name']]

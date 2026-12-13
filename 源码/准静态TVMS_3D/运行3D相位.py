@@ -7,6 +7,7 @@
 import argparse
 import csv
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -45,11 +46,33 @@ def export_job(item, root, result_dir):
     odb, dat, sta = work / (job + '.odb'), work / (job + '.dat'), work / (job + '.sta')
     csv_path = result_dir / (job + '.csv')
     status = dict(job_name=job, case=item['case'], phase_deg=item['phase_deg'],
-                  exit_code='', completed=completed(sta), mesh_warning_count=len(mesh_warnings(dat)),
-                  exported=False, error='', finished_at=time.strftime('%Y-%m-%dT%H:%M:%S'))
+                   exit_code='', completed=completed(sta), mesh_warning_count=len(mesh_warnings(dat)),
+                   dat_present=dat.is_file(),
+                   exported=False, error='', finished_at=time.strftime('%Y-%m-%dT%H:%M:%S'))
     if not completed(sta) or not odb.is_file():
         status['error'] = 'analysis_not_completed_or_odb_missing'
         return status
+    if not dat.is_file():
+        status['error'] = 'dat_missing'
+        return status
+    if status['mesh_warning_count']:
+        status['error'] = 'zero_or_negative_mesh_warning'
+        return status
+    if csv_path.is_file():
+        try:
+            with csv_path.open(encoding='utf-8-sig', newline='') as handle:
+                rows = list(csv.DictReader(handle))
+            row = rows[0]
+            valid = (len(rows) == 1 and abs(float(row['phase_deg']) - float(item['phase_deg'])) < 1e-8 and
+                     all(str(row[k]).lower() == 'true' for k in ('valid', 'converged', 'reached_target_torque')) and
+                     math.isfinite(float(row['km_N_m'])) and float(row['km_N_m']) > 0 and
+                     math.isfinite(float(row['ste_rad'])) and float(row['ste_rad']) > 0)
+            status['exported'] = valid
+            if valid:
+                return status
+            status['error'] = 'existing_csv_invalid'
+        except Exception as exc:
+            status['error'] = 'existing_csv_invalid: ' + repr(exc)
     if csv_path.is_file():
         status['exported'] = True
         return status
@@ -64,7 +87,18 @@ def export_job(item, root, result_dir):
             proc = subprocess.run(cmd, cwd=str(work), env=env, stdout=handle,
                                   stderr=subprocess.STDOUT, timeout=600)
         status['exit_code'] = proc.returncode
-        status['exported'] = csv_path.is_file()
+        status['exported'] = proc.returncode == 0 and csv_path.is_file()
+        if status['exported']:
+            with csv_path.open(encoding='utf-8-sig', newline='') as handle:
+                rows = list(csv.DictReader(handle))
+            row = rows[0]
+            status['exported'] = (len(rows) == 1 and
+                abs(float(row['phase_deg']) - float(item['phase_deg'])) < 1e-8 and
+                all(str(row[k]).lower() == 'true' for k in ('valid', 'converged', 'reached_target_torque')) and
+                math.isfinite(float(row['km_N_m'])) and float(row['km_N_m']) > 0 and
+                math.isfinite(float(row['ste_rad'])) and float(row['ste_rad']) > 0)
+            if not status['exported']:
+                status['error'] = 'exported_csv_invalid'
         if not status['exported']:
             status['error'] = 'export_failed'
     except Exception as exc:
@@ -74,7 +108,7 @@ def export_job(item, root, result_dir):
 
 def write_status(status_path, rows):
     fields = ['job_name', 'case', 'phase_deg', 'exit_code', 'completed',
-              'mesh_warning_count', 'exported', 'error', 'finished_at']
+              'mesh_warning_count', 'dat_present', 'exported', 'error', 'finished_at']
     tmp = status_path.with_suffix('.tmp')
     with tmp.open('w', encoding='utf-8-sig', newline='') as handle:
         writer = csv.DictWriter(handle, fieldnames=fields)
@@ -108,6 +142,7 @@ def main():
         deadline = min(deadline, start + args.max_wall_seconds)
     statuses, running = [], {}
     pending = list(items)
+    cutoff_hit = False
 
     def finish_one(item, process=None, launch_error=''):
         work = root / item['work_subdir']
@@ -118,7 +153,8 @@ def main():
                        error=launch_error, finished_at=time.strftime('%Y-%m-%dT%H:%M:%S'))
         else:
             row = export_job(item, root, result_dir)
-            row['exit_code'] = code
+            if row['exit_code'] == '':
+                row['exit_code'] = code
         statuses.append(row)
         write_status(status_path, statuses)
         print('[DONE] %s code=%s exported=%s error=%s' %
@@ -134,8 +170,15 @@ def main():
                 continue
             if stage == 'build':
                 work = root / item['work_subdir']
-                if not (work / (item['job_name'] + '.inp')).is_file():
+                build_log = work / 'build.log'
+                if (code != 0 or not (work / (item['job_name'] + '.inp')).is_file() or
+                        not build_log.is_file() or '[TVMS3D_BUILD_OK]' not in build_log.read_text(
+                            encoding='utf-8', errors='ignore')):
                     finish_one(item, process, 'input_build_failed')
+                    del running[job_name]
+                    continue
+                if time.time() >= deadline:
+                    finish_one(item, process, 'deadline_before_analysis')
                     del running[job_name]
                     continue
                 job_log = (work / 'analysis.log').open('w', encoding='utf-8')
@@ -152,11 +195,21 @@ def main():
         while pending and len(running) < args.parallel and time.time() < deadline:
             item = pending.pop(0)
             work = root / item['work_subdir']
-            if completed(work / (item['job_name'] + '.sta')) and (result_dir / (item['job_name'] + '.csv')).is_file():
+            if completed(work / (item['job_name'] + '.sta')):
                 finish_one(item, None)
                 continue
             work.mkdir(parents=True, exist_ok=True)
             if (work / (item['job_name'] + '.inp')).is_file():
+                meta_path = work / (item['job_name'] + '_meta.json')
+                try:
+                    meta = json.loads(meta_path.read_text(encoding='utf-8-sig'))
+                    if (meta['job_name'] != item['job_name'] or meta['case'] != item['case'] or
+                            abs(float(meta['phase_deg']) - float(item['phase_deg'])) > 1e-8 or
+                            abs(float(meta['tooth_size_mm']) - float(item.get('tooth_size_mm', 0.10))) > 1e-9):
+                        raise ValueError('input metadata identity mismatch')
+                except Exception as exc:
+                    finish_one(item, None, 'input_meta_invalid: ' + repr(exc))
+                    continue
                 job_log = (work / 'analysis.log').open('w', encoding='utf-8')
                 analysis = subprocess.Popen([CMD, '/d', '/c', ABAQUS, 'job=' + item['job_name'],
                                              'interactive', 'cpus=' + str(args.cpus)],
@@ -187,6 +240,7 @@ def main():
                 finish_one(item, None, repr(exc))
         if pending and time.time() >= deadline:
             print('[DEADLINE] stop launching; pending=%d running=%d' % (len(pending), len(running)), flush=True)
+            cutoff_hit = True
             pending.clear()
         if running:
             time.sleep(2.0)
@@ -195,10 +249,17 @@ def main():
                    exported=sum(bool(r['exported']) for r in statuses),
                    mesh_warnings=sum(int(r['mesh_warning_count']) for r in statuses),
                    elapsed_seconds=time.time()-start,
-                   stopped_at_deadline=bool(pending),
+                   stopped_at_deadline=cutoff_hit,
                    finished_at=time.strftime('%Y-%m-%dT%H:%M:%S'))
+    summary['complete'] = (len(statuses) == len(items) and
+                           sum(bool(r['exported']) for r in statuses) == len(items) and
+                           all(not r['error'] for r in statuses) and not cutoff_hit)
+    summary['missing_jobs'] = [item['job_name'] for item in items
+                               if item['job_name'] not in {r['job_name'] for r in statuses if r['exported']}]
     (root / 'run_summary.json').write_text(json.dumps(summary, indent=2), encoding='utf-8')
     print('[FINISH] ' + json.dumps(summary), flush=True)
+    if not summary['complete']:
+        raise SystemExit(2)
 
 
 if __name__ == '__main__':

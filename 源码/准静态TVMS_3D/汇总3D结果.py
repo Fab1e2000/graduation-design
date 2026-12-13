@@ -61,6 +61,10 @@ def interpolate_cycle(cycle, phase_deg):
     out = {}
     for key in NUMERIC:
         out[key] = float(cycle[i][key]) * (1.0 - f) + float(cycle[j][key]) * f
+    # 非物理量字段（材料、网格、单位、曲线路径等）按健康基准复制，避免空列。
+    for key, value in cycle[i].items():
+        if key not in out:
+            out[key] = value
     out['theta_contact_rad'] = float(cycle[i]['theta_contact_rad']) * (1.0 - f) + float(cycle[j]['theta_contact_rad']) * f
     out['valid'] = True
     out['contact_active'] = True
@@ -80,6 +84,9 @@ def load_results(results_dir):
             row = numeric_row(raw)
             row['phase_deg'] = round(row['phase_deg'], 10)
             row['result_csv'] = path.name
+            if row['phase_deg'] in rows:
+                raise ValueError('重复相位结果，拒绝静默覆盖: %.10f (%s vs %s)' %
+                                 (row['phase_deg'], rows[row['phase_deg']]['result_csv'], path.name))
             rows[row['phase_deg']] = row
     return rows
 
