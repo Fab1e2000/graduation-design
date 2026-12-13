@@ -15,6 +15,7 @@
 from __future__ import annotations
 
 import math
+import copy
 import hashlib
 from dataclasses import dataclass
 from pathlib import Path
@@ -345,6 +346,14 @@ def _load_stage1_3d_fe_table(
     a2 = (ka - km) / np.maximum(0.45 * ste_m, 1.0e-9)
     a1 = np.maximum(ka - a2 * ste_m, 0.25 * ka)
     source_hash = hashlib.sha256(path.read_bytes()).hexdigest()
+    max_fault_gap_m = 0.0
+    if case != "healthy":
+        healthy_cfg = copy.copy(cfg)
+        healthy_cfg.fe_3d_path = cfg.fe_3d_paths.get("healthy")
+        healthy_cfg.fe_3d_paths = {}
+        healthy = _load_stage1_3d_fe_table("healthy", healthy_cfg, rb1_m=rb1_m)
+        healthy_gap = np.interp(phase, healthy.phase_rad, healthy.egap_m, period=healthy.period_rad)
+        max_fault_gap_m = float(np.max(egap_m - healthy_gap))
     return PeriodicStiffnessTable(
         name=f"Stage1_FE_{case}",
         period_rad=period_rad,
@@ -358,7 +367,7 @@ def _load_stage1_3d_fe_table(
         a2_n_m2=a2,
         km_mean=float(np.mean(km)),
         ka_mean=float(np.mean(ka)),
-        max_fault_gap_m=0.0 if case == "healthy" else float(np.max(egap_m)),
+        max_fault_gap_m=max_fault_gap_m,
         mesh_profile_scale=1.0,
         dphase=dphase,
         n_pts=expected_n,
