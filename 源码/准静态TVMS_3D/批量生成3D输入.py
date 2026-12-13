@@ -38,17 +38,19 @@ def main():
         job_name = item['job_name']
         inp = work / (job_name + '.inp')
         phase = float(item['phase_deg'])
+        delta = math.radians(phase - base_phase)
         if inp.is_file():
             meta_path = work / (job_name + '_meta.json')
             if not meta_path.is_file():
                 raise ValueError('已有INP缺少身份元数据，拒绝静默复用: ' + str(inp))
             old_meta = json.loads(meta_path.read_text(encoding='utf-8-sig'))
             if (old_meta['job_name'] != job_name or old_meta['case'] != item['case'] or
-                    abs(float(old_meta['phase_deg']) - phase) > 1e-8):
+                    abs(float(old_meta['phase_deg']) - phase) > 1e-8 or
+                    'instance_rotation_29_deg' not in old_meta or
+                    abs(float(old_meta['instance_rotation_29_deg']) - math.degrees(delta)) > 1e-8):
                 raise ValueError('已有INP身份不匹配，拒绝静默复用: ' + str(inp))
             print('[SKIP] ' + job_name, flush=True)
             continue
-        delta = math.radians(phase - base_phase)
         openMdb(args.base_cae)
         model = mdb.models[base_meta['model_name']]
         assembly = model.rootAssembly
