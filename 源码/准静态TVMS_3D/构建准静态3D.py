@@ -179,7 +179,7 @@ def create_gear(model, name, Z, offset, active_direction):
                         minSizeFactor=0.45, constraint=FINER)
     axial_labels = {e.index for e in axial_edges}
     front_labels = {e.index for e in front_edges}
-    front_faces = [f for f in part.faces if all(e.index in front_labels for e in f.getEdges())]
+    front_faces = [f for f in part.faces if all(e in front_labels for e in f.getEdges())]
     if len(front_faces) != 1:
         raise RuntimeError('Expected one sweep source face, got %d' % len(front_faces))
     part.setMeshControls(regions=part.faces[:], elemShape=HEX, technique=SWEEP)
@@ -191,7 +191,7 @@ def create_gear(model, name, Z, offset, active_direction):
         labels = {e.index for e in edges}
         result = []
         for face in part.faces:
-            edge_labels = {e.index for e in face.getEdges()}
+            edge_labels = set(face.getEdges())
             # 只选连接Z=0与Z=7.5的侧面；排除含相同前缘边的对称端面。
             if edge_labels & labels and edge_labels & axial_labels and edge_labels & front_labels:
                 result.append(face)
@@ -199,7 +199,7 @@ def create_gear(model, name, Z, offset, active_direction):
     part.Surface(side1Faces=side_faces(bore_edges), name='Surf_Bore')
     part.Surface(side1Faces=side_faces(contact_edges), name='Surf_Teeth')
     mid_faces = [f for f in part.faces if all(e.index not in axial_labels and
-                 abs(e.pointOn[0][2] - HALF_WIDTH) < 1e-6 for e in f.getEdges())]
+                 abs(part.edges[e].pointOn[0][2] - HALF_WIDTH) < 1e-6 for e in f.getEdges())]
     part.Set(faces=mid_faces, name='Set_Symmetry')
     bad = [e.index for e in part.elements if e.type != C3D8I]
     if bad:
