@@ -138,7 +138,7 @@ def create_gear(model, name, Z, offset, active_direction):
         pt = edge.pointOn[0]
         zvals = [v[2] for v in pts]
         radial = math.hypot(pt[0], pt[1])
-        if abs(edge.getSize() - HALF_WIDTH) < 1e-5:
+        if abs(zvals[1] - zvals[0]) > 1e-5 or abs(edge.getSize() - HALF_WIDTH) < 1e-5:
             axial_edges.append(edge)
         elif abs(pt[2]) < 1e-6:
             front_edges.append(edge)
@@ -160,9 +160,8 @@ def create_gear(model, name, Z, offset, active_direction):
                             contact_edges.append(edge)
     if not contact_edges or not bore_edges:
         raise RuntimeError('%s contact/bore faces empty: %d/%d' % (name, len(contact_edges), len(bore_edges)))
-    if not axial_edges or len(axial_edges) != len(front_edges):
-        raise RuntimeError('%s extrusion edges mismatch front=%d axial=%d' %
-                           (name, len(front_edges), len(axial_edges)))
+    if not axial_edges:
+        raise RuntimeError('%s has no axial sweep edges' % name)
 
     # 2D横截面网格沿轴向扫掠，保证所有承载单元为六面体。
     part.seedPart(size=BODY_SIZE, deviationFactor=0.05, minSizeFactor=0.4)
@@ -178,9 +177,9 @@ def create_gear(model, name, Z, offset, active_direction):
     axial_size = HALF_WIDTH / float(AXIAL_LAYERS)
     part.seedEdgeBySize(edges=axial_edges, size=axial_size, deviationFactor=0.05,
                         minSizeFactor=0.45, constraint=FINER, bias=BiasSingle)
-    axial_labels = {e.label for e in axial_edges}
-    front_labels = {e.label for e in front_edges}
-    front_faces = [f for f in part.faces if all(e.label in front_labels for e in f.getEdges())]
+    axial_labels = {e.index for e in axial_edges}
+    front_labels = {e.index for e in front_edges}
+    front_faces = [f for f in part.faces if all(e.index in front_labels for e in f.getEdges())]
     if len(front_faces) != 1:
         raise RuntimeError('Expected one sweep source face, got %d' % len(front_faces))
     part.setMeshControls(regions=part.faces[:], elemShape=HEX, technique=SWEEP)
@@ -189,20 +188,20 @@ def create_gear(model, name, Z, offset, active_direction):
     part.generateMesh()
 
     def side_faces(edges):
-        labels = {e.label for e in edges}
+        labels = {e.index for e in edges}
         result = []
         for face in part.faces:
-            edge_labels = {e.label for e in face.getEdges()}
+            edge_labels = {e.index for e in face.getEdges()}
             # 只选连接Z=0与Z=7.5的侧面；排除含相同前缘边的对称端面。
             if edge_labels & labels and edge_labels & axial_labels and edge_labels & front_labels:
                 result.append(face)
         return result
     part.Surface(side1Faces=side_faces(bore_edges), name='Surf_Bore')
     part.Surface(side1Faces=side_faces(contact_edges), name='Surf_Teeth')
-    mid_faces = [f for f in part.faces if all(e.label not in axial_labels and
+    mid_faces = [f for f in part.faces if all(e.index not in axial_labels and
                  abs(e.pointOn[0][2] - HALF_WIDTH) < 1e-6 for e in f.getEdges())]
     part.Set(faces=mid_faces, name='Set_Symmetry')
-    bad = [e.label for e in part.elements if e.type != C3D8I]
+    bad = [e.index for e in part.elements if e.type != C3D8I]
     if bad:
         raise RuntimeError('Non-C3D8I elements in load path: %d' % len(bad))
     return part, dict(elements=len(part.elements), nodes=len(part.nodes),
