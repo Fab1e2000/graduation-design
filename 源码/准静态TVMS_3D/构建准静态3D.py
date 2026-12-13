@@ -46,6 +46,8 @@ BODY_SIZE = float(os.environ.get('TVMS3D_BODY_SIZE_MM', '2.80'))
 CRACK_SIZE = float(os.environ.get('TVMS3D_CRACK_SIZE_MM', '0.045'))
 CRACK_TIP_SIZE = float(os.environ.get('TVMS3D_CRACK_TIP_SIZE_MM', '0.025'))
 PARTITION_LARGE = os.environ.get('TVMS3D_PARTITION_LARGE', '1') == '1'
+SMOOTH_BAD = os.environ.get('TVMS3D_SMOOTH_BAD', '1') == '1'
+CRACK_PATCH_RADIUS = float(os.environ.get('TVMS3D_CRACK_PATCH_RADIUS_MM', '0.8'))
 AXIAL_LAYERS = int(os.environ.get('TVMS3D_AXIAL_LAYERS', '10'))
 CPUS = int(os.environ.get('TVMS3D_CPUS', '4'))
 CASE = os.environ.get('TVMS3D_CASE', 'healthy').lower()
@@ -196,7 +198,7 @@ def create_gear(model, name, Z, offset, active_direction):
         center_local = [float(np.dot(matrix[i], center_global - matrix[3])) for i in range(3)]
         patch_sketch = model.ConstrainedSketch(name='CrackPatch_' + name, sheetSize=260.0, transform=transform)
         patch_sketch.CircleByCenterPerimeter(center=(center_local[0], center_local[1]),
-                                             point1=(center_local[0] + 0.8, center_local[1]))
+                                             point1=(center_local[0] + CRACK_PATCH_RADIUS, center_local[1]))
         part.PartitionCellBySketch(cells=part.cells[:], sketch=patch_sketch,
                                    sketchPlane=front_face, sketchUpEdge=up_edge)
         del model.sketches['CrackPatch_' + name]
@@ -330,7 +332,7 @@ def create_gear(model, name, Z, offset, active_direction):
     part.generateMesh()
     if len(part.elements) == 0:
         raise RuntimeError('%s generated zero elements' % name)
-    smoothed = smooth_nonpositive_jacobian(part)
+    smoothed = smooth_nonpositive_jacobian(part) if SMOOTH_BAD else -1
     bad = [e.index for e in part.elements if e.type != C3D8R]
     if bad:
         raise RuntimeError('Non-C3D8R elements in load path: %d' % len(bad))
