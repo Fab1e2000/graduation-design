@@ -8,6 +8,9 @@ import sys
 import numpy as np
 from odbAccess import openOdb
 
+TOOTH_SIZE = float(os.environ.get('TVMS3D_TOOTH_SIZE_MM', '0.10'))
+ANALYSIS_COMPLETED = os.environ.get('TVMS3D_ANALYSIS_COMPLETED', '0') == '1'
+
 RB1_MM = 0.5 * 1.5 * 29 * math.cos(math.radians(20.0))
 RB2_MM = 0.5 * 1.5 * 95 * math.cos(math.radians(20.0))
 TORQUE_NMM = 10000.0
@@ -35,7 +38,7 @@ def export_one(odb_path, csv_path, phase_deg):
         envelope = np.maximum.accumulate(reaction)
         max_reaction = float(envelope[-1])
         row = dict(mode='tvms_disp', phase_deg=float(phase_deg),
-                   phase_rad=math.radians(float(phase_deg)), tooth_size_mm=0.10,
+                   phase_rad=math.radians(float(phase_deg)), tooth_size_mm=TOOTH_SIZE,
                    theta1_rad=0.0, theta2_rad=theta2, reaction1_Nmm=0.0,
                    reaction2_Nmm=reaction2, torque_Nmm=TORQUE_NMM,
                    rb1_mm=RB1_MM, rb2_mm=RB2_MM, half_width_symmetry=True,
@@ -65,7 +68,8 @@ def export_one(odb_path, csv_path, phase_deg):
                        theta_contact_rad=theta_contact, ste_rad=ste_rad, ste_mm=ste_rad * RB1_MM,
                        stiffness_method='tangent_5_50pct', max_reaction_Nmm=max_reaction,
                        fit_point_count=int(np.count_nonzero(mask)), history_points=len(theta),
-                       valid=True, contact_active=True, converged=True, reached_target_torque=True)
+                       valid=ANALYSIS_COMPLETED, contact_active=True,
+                       converged=ANALYSIS_COMPLETED, reached_target_torque=True)
             curve_path = csv_path.replace('.csv', '_曲线.csv')
             with open(curve_path, 'w', encoding='utf-8-sig', newline='') as handle:
                 writer = csv.writer(handle)

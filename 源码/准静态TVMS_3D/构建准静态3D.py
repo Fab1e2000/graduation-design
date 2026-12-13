@@ -16,7 +16,7 @@ import mesh
 from abaqus import mdb
 from abaqusConstants import *
 
-SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+SCRIPT_DIR = os.environ.get('TVMS3D_SCRIPT_DIR', os.path.dirname(os.path.abspath(__file__)))
 CRACK_FILE = os.path.join(SCRIPT_DIR, '裂纹几何函数.py')
 _spec = importlib.util.spec_from_file_location('tvms3d_crack_geometry', CRACK_FILE)
 crack_geometry = importlib.util.module_from_spec(_spec)
@@ -188,7 +188,9 @@ def create_gear(model, name, Z, offset, active_direction):
         result = []
         for face in part.faces:
             edge_labels = {e.label for e in face.getEdges()}
-            if edge_labels & labels and any(abs(v.coordinate[2]) > 1e-6 for v in face.vertices):
+            zs = [v.coordinate[2] for v in face.vertices]
+            # 只选连接Z=0与Z=7.5的侧面；排除含相同前缘边的对称端面。
+            if edge_labels & labels and min(zs) < 1e-6 and max(zs) > HALF_WIDTH - 1e-6:
                 result.append(face)
         return result
     part.Surface(side1Faces=side_faces(bore_edges), name='Surf_Bore')
@@ -221,8 +223,13 @@ def build():
     material.Elastic(table=((206000.0, 0.3),))
     model.HomogeneousSolidSection(name='Sec_S45C', material='S45C')
     phase_rad = math.radians(PHASE_DEG)
-    offset1 = phase_rad
-    offset2 = math.pi + math.pi / Z2 - (Z1 / Z2) * phase_rad
+    if CASE == 'healthy':
+        offset1 = phase_rad
+        offset2 = math.pi + math.pi / Z2 - (Z1 / Z2) * phase_rad
+    else:
+        # 与2D故障脚本逐字一致：两轮同时平移半齿距，15号齿中心过连心线。
+        offset1 = phase_rad + math.pi / Z1
+        offset2 = math.pi - 15 * 2.0 * math.pi / Z2 - (Z1 / Z2) * phase_rad
     part29, info29 = create_gear(model, 'Gear_29', Z1, offset1, 0.0)
     part95, info95 = create_gear(model, 'Gear_95', Z2, offset2, math.pi)
     for part in (part29, part95):
