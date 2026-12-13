@@ -11,10 +11,12 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import sys
 import time
 import traceback
 
 ABAQUS = r'C:\SIMULIA\Commands\abaqus.bat'
+CMD = os.environ.get('COMSPEC', r'C:\Windows\System32\cmd.exe')
 
 
 def completed(sta):
@@ -54,7 +56,7 @@ def export_job(item, root, result_dir):
     env = os.environ.copy()
     env['TVMS3D_TOOTH_SIZE_MM'] = item.get('tooth_size_mm', '0.10')
     env['TVMS3D_ANALYSIS_COMPLETED'] = '1'
-    cmd = [ABAQUS, 'python', str(Path(__file__).with_name('导出准静态3D.py')),
+    cmd = [CMD, '/d', '/c', ABAQUS, 'python', str(Path(__file__).with_name('导出准静态3D.py')),
            str(odb), str(csv_path), item['phase_deg']]
     log = result_dir / (job + '.export.log')
     try:
@@ -91,6 +93,9 @@ def main():
     parser.add_argument('--max-wall-seconds', type=float, default=0)
     args = parser.parse_args()
     root = Path(args.root)
+    log_handle = (root / 'runner.log').open('a', encoding='utf-8', buffering=1)
+    sys.stdout = log_handle
+    sys.stderr = log_handle
     result_dir = root / 'results'
     result_dir.mkdir(parents=True, exist_ok=True)
     status_path = root / 'run_status.csv'
@@ -134,7 +139,7 @@ def main():
                     del running[job_name]
                     continue
                 job_log = (work / 'analysis.log').open('w', encoding='utf-8')
-                analysis = subprocess.Popen([ABAQUS, 'job=' + item['job_name'], 'interactive',
+                analysis = subprocess.Popen([CMD, '/d', '/c', ABAQUS, 'job=' + item['job_name'], 'interactive',
                                              'cpus=' + str(args.cpus)], cwd=str(work), env=os.environ.copy(),
                                             stdout=job_log, stderr=subprocess.STDOUT,
                                             creationflags=subprocess.CREATE_NO_WINDOW)
@@ -151,18 +156,28 @@ def main():
                 finish_one(item, None)
                 continue
             work.mkdir(parents=True, exist_ok=True)
+            if (work / (item['job_name'] + '.inp')).is_file():
+                job_log = (work / 'analysis.log').open('w', encoding='utf-8')
+                analysis = subprocess.Popen([CMD, '/d', '/c', ABAQUS, 'job=' + item['job_name'],
+                                             'interactive', 'cpus=' + str(args.cpus)],
+                                            cwd=str(work), env=os.environ.copy(), stdout=job_log,
+                                            stderr=subprocess.STDOUT, creationflags=subprocess.CREATE_NO_WINDOW)
+                job_log.close()
+                running[item['job_name']] = (item, analysis, 'analysis')
+                print('[SOLVE-EXISTING] %s pid=%s' % (item['job_name'], analysis.pid), flush=True)
+                continue
             env = os.environ.copy()
             env.update(TVMS3D_SCRIPT_DIR=item['script_dir'], TVMS3D_WORKDIR=str(work),
                        TVMS3D_CASE=item['case'], TVMS3D_PHASE_DEG=item['phase_deg'],
                        TVMS3D_JOB_NAME=item['job_name'], TVMS3D_CPUS=str(args.cpus),
                        TVMS3D_TOOTH_SIZE_MM=item.get('tooth_size_mm', '0.10'),
-                       TVMS3D_ROOT_SIZE_MM=item.get('root_size_mm', '0.17'),
+                       TVMS3D_ROOT_SIZE_MM=item.get('root_size_mm', '0.18'),
                        TVMS3D_BODY_SIZE_MM=item.get('body_size_mm', '2.80'),
                        TVMS3D_CRACK_SIZE_MM=item.get('crack_size_mm', '0.045'))
             build_log = work / 'build.log'
             try:
                 handle = build_log.open('w', encoding='utf-8')
-                process = subprocess.Popen([ABAQUS, 'cae', 'noGUI=' + item['builder']],
+                process = subprocess.Popen([CMD, '/d', '/c', ABAQUS, 'cae', 'noGUI=' + item['builder']],
                                            cwd=str(work), env=env, stdout=handle,
                                            stderr=subprocess.STDOUT, creationflags=subprocess.CREATE_NO_WINDOW)
                 handle.close()

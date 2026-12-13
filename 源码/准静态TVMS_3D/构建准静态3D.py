@@ -40,7 +40,7 @@ TOOTH_PITCH_DEG = 360.0 / Z1
 N_FLANK = int(os.environ.get('TVMS3D_N_FLANK', '80'))
 OUTPUT_INTERVALS = int(os.environ.get('TVMS3D_OUTPUT_INTERVALS', '80'))
 TOOTH_SIZE = float(os.environ.get('TVMS3D_TOOTH_SIZE_MM', '0.10'))
-ROOT_SIZE = float(os.environ.get('TVMS3D_ROOT_SIZE_MM', '0.17'))
+ROOT_SIZE = float(os.environ.get('TVMS3D_ROOT_SIZE_MM', '0.18'))
 BODY_SIZE = float(os.environ.get('TVMS3D_BODY_SIZE_MM', '2.80'))
 CRACK_SIZE = float(os.environ.get('TVMS3D_CRACK_SIZE_MM', '0.045'))
 AXIAL_LAYERS = int(os.environ.get('TVMS3D_AXIAL_LAYERS', '10'))
@@ -131,7 +131,20 @@ def create_gear(model, name, Z, offset, active_direction):
         part.CutExtrude(sketch=slot, depth=HALF_WIDTH, flipExtent=OFF)
         del model.sketches['CrackSlot_' + name]
 
-    front_edges, contact_edges, root_edges, fine_edges = [], [], [], []
+    # 用两条径向datum平面分出当前±3齿扇形，阻止局部0.10mm种子向整圈传播。
+    # 仅大齿轮需要扇区隔离；小齿轮分区会在扫掠角点产生退化单元。
+    sector_boundaries = ()
+    if Z >= 50:
+        sector_boundaries = (active_direction - 3.5 * gear_parameters(Z)['step'],
+                             active_direction + 3.5 * gear_parameters(Z)['step'])
+        for boundary in sector_boundaries:
+            direction = (math.cos(boundary), math.sin(boundary))
+            datum = part.DatumPlaneByThreePoints(point1=(0.0, 0.0, 0.0),
+                                                 point2=(direction[0], direction[1], 0.0),
+                                                 point3=(direction[0], direction[1], HALF_WIDTH))
+            part.PartitionCellByDatumPlane(cells=part.cells[:], datumPlane=part.datums[datum.id])
+
+    front_edges, contact_edges, root_edges, fine_edges, partition_edges = [], [], [], [], []
     bore_edges, axial_edges, crack_edges = [], [], []
     active_centers = [a for a in centers if angular_distance(a, active_direction) <= 3.5 * p['step']]
     for edge in part.edges:
@@ -143,6 +156,17 @@ def create_gear(model, name, Z, offset, active_direction):
             axial_edges.append(edge)
         elif abs(pt[2]) < 1e-6:
             front_edges.append(edge)
+            # 径向分区边不是齿面，绝不能以0.10mm沿整条半径播种。
+            is_partition = False
+            if math.hypot(pts[1][0] - pts[0][0], pts[1][1] - pts[0][1]) > 5.0:
+                for boundary in sector_boundaries:
+                    if (abs(pts[0][0] * math.sin(boundary) - pts[0][1] * math.cos(boundary)) < 1e-4 and
+                            abs(pts[1][0] * math.sin(boundary) - pts[1][1] * math.cos(boundary)) < 1e-4):
+                        is_partition = True
+                        break
+            if is_partition:
+                partition_edges.append(edge)
+                continue
             near_tip = crack_info and math.hypot(pt[0] - crack_info['tip_center_local'][0],
                                                  pt[1] - crack_info['tip_center_local'][1]) < 1.0
             if near_tip:
@@ -172,6 +196,9 @@ def create_gear(model, name, Z, offset, active_direction):
                         minSizeFactor=0.4, constraint=FINER)
     part.seedEdgeBySize(edges=root_edges, size=ROOT_SIZE, deviationFactor=0.05,
                         minSizeFactor=0.4, constraint=FINER)
+    if partition_edges:
+        part.seedEdgeBySize(edges=partition_edges, size=BODY_SIZE, deviationFactor=0.05,
+                            minSizeFactor=0.4, constraint=FINER)
     part.seedEdgeBySize(edges=bore_edges, size=1.25, deviationFactor=0.05,
                         minSizeFactor=0.5, constraint=FINER)
     if crack_edges:
@@ -183,17 +210,18 @@ def create_gear(model, name, Z, offset, active_direction):
     axial_labels = {e.index for e in axial_edges}
     front_labels = {e.index for e in front_edges}
     front_faces = [f for f in part.faces if all(e in front_labels for e in f.getEdges())]
-    if len(front_faces) != 1:
-        raise RuntimeError('Expected one sweep source face, got %d' % len(front_faces))
+    if not front_faces:
+        raise RuntimeError('No sweep source face')
     # 3D拉伸实体默认采用六面体扫掠；显式C3D8R并在生成后断言无四面体。
-    part.setMeshControls(regions=part.cells[:], elemShape=HEX, technique=SWEEP)
+    part.setMeshControls(regions=part.cells[:], elemShape=HEX, technique=SWEEP, minTransition=ON, algorithm=MEDIAL_AXIS)
     part.setElementType(regions=(part.cells[:],),
-                        elemTypes=(mesh.ElemType(elemCode=C3D8R, elemLibrary=STANDARD),))
+                        elemTypes=(mesh.ElemType(elemCode=C3D8R, elemLibrary=STANDARD,
+                                                 hourglassControl=ENHANCED),))
 
     # 面心Z位于两端面之间的是拉伸侧面；按径号和齿角分类。
     bore_side, contact_side = [], []
     for face in part.faces:
-        center = face.pointOn[0]
+        center = part.getCentroid(faces=FaceArray([face]))
         if not (1e-5 < center[2] < HALF_WIDTH - 1e-5):
             continue
         radial = math.hypot(center[0], center[1])
@@ -201,8 +229,12 @@ def create_gear(model, name, Z, offset, active_direction):
             bore_side.append(face)
         elif p["rf"] + 0.02 < radial < p["ra"] - 0.05:
             angle = math.atan2(center[1], center[0])
+            if any(angular_distance(angle, b) < 0.05 * p["step"] for b in sector_boundaries):
+                continue
             if any(angular_distance(angle, a) <= 0.55 * p["step"] for a in active_centers):
-                contact_side.append(face)
+                if not (crack_info and math.hypot(center[0] - crack_info['tip_center_local'][0],
+                                                  center[1] - crack_info['tip_center_local'][1]) < 0.5):
+                    contact_side.append(face)
     if not bore_side or not contact_side:
         raise RuntimeError("side classification failed bore=%d contact=%d" %
                            (len(bore_side), len(contact_side)))
@@ -212,6 +244,13 @@ def create_gear(model, name, Z, offset, active_direction):
     if not mid_faces:
         raise RuntimeError('mid face empty z=%r' % ([f.pointOn[0][2] for f in part.faces],))
     part.Set(faces=FaceArray(mid_faces), name='Set_Symmetry')
+    if os.environ.get('TVMS3D_SKIP_MESH', '0') == '1':
+        return part, dict(elements=0, nodes=0, active_tooth_centers_deg=[math.degrees(a) for a in active_centers],
+                          contact_faces=len(contact_side), bore_faces=len(bore_side),
+                          fine_edge_lengths=[e.getSize() for e in fine_edges],
+                          root_edge_lengths=[e.getSize() for e in root_edges],
+                          front_edge_count=len(front_edges), axial_edge_count=len(axial_edges),
+                          element_code='C3D8R', all_elements_hex=True, mesh_skipped=True)
     part.generateMesh()
     if len(part.elements) == 0:
         raise RuntimeError('%s generated zero elements' % name)
@@ -255,7 +294,7 @@ def build():
     part29, info29 = create_gear(model, 'Gear_29', Z1, offset1, 0.0)
     part95, info95 = create_gear(model, 'Gear_95', Z2, offset2, math.pi)
     for part in (part29, part95):
-        region = part.Set(faces=part.faces[:], name='AllFaces_' + part.name)
+        region = part.Set(cells=part.cells[:], name='AllCells_' + part.name)
         part.SectionAssignment(region=region, sectionName='Sec_S45C')
     assembly = model.rootAssembly
     assembly.DatumCsysByDefault(CARTESIAN)
@@ -273,7 +312,7 @@ def build():
                        influenceRadius=WHOLE_SURFACE, couplingType=KINEMATIC,
                        u1=ON, u2=ON, ur3=ON)
         model.DisplacementBC(name='Sym-' + inst.name, createStepName='Initial',
-                             region=inst.sets['Set_Symmetry'], u3=0.0, ur1=0.0, ur2=0.0)
+                             region=inst.sets['Set_Symmetry'], u3=0.0)
         model.DisplacementBC(name='Axis-' + inst.name, createStepName='Initial', region=rpset,
                              u3=0.0, ur1=0.0, ur2=0.0)
     contact = model.ContactProperty('IntProp-Gear')
@@ -304,21 +343,9 @@ def build():
                   description='S1 3D %s phase %.8f deg half-width symmetry' % (CASE, PHASE_DEG),
                   numCpus=CPUS, numDomains=CPUS, multiprocessingMode=DEFAULT)
     job.writeInput(consistencyChecking=OFF)
-    # Abaqus Python未暴露HourglassControl方法；在模型数据区写入全局增强沙漏控制。
-    inp_path = os.path.join(WORKDIR, JOB_NAME + '.inp')
-    with open(inp_path, 'r', encoding='utf-8', errors='replace') as handle:
-        inp_text = handle.read()
-    if '*HOURGLASS CONTROL' not in inp_text.upper():
-        marker = '\n*STEP,'
-        pos = inp_text.upper().find(marker)
-        if pos < 0:
-            raise RuntimeError('Cannot locate step boundary for hourglass control')
-        inp_text = inp_text[:pos] + '\n*HOURGLASS CONTROL, ENHANCED\n' + inp_text[pos:]
-        with open(inp_path, 'w', encoding='utf-8', newline='\n') as handle:
-            handle.write(inp_text)
     if os.environ.get('TVMS3D_SAVE_CAE', '0') == '1':
         mdb.saveAs(pathName=os.path.join(WORKDIR, JOB_NAME + '.cae'))
-    metadata = dict(job_name=JOB_NAME, case=CASE, phase_deg=PHASE_DEG,
+    metadata = dict(job_name=JOB_NAME, model_name=model.name, case=CASE, phase_deg=PHASE_DEG,
                     phase_rad=phase_rad, phase_zero_definition='tooth15_center_on_line_of_centers',
                     full_cycle_offset_deg=192.4137931034483, z1=Z1, z2=Z2,
                     module_mm=MODULE_M, pressure_angle_deg=ALPHA_DEG,
@@ -326,12 +353,13 @@ def build():
                     reaction_scale_to_full_width=2.0, center_distance_mm=CENTER_DIST,
                     load_torque_Nmm=LOAD_TORQUE_NMM, rotation_range_rad=ROTATION_RANGE,
                     preload_angle_rad=PRELOAD_ANGLE, output_intervals=OUTPUT_INTERVALS,
-                    max_increment=0.0125, n_flank=N_FLANK, tooth_size_mm=TOOTH_SIZE,
+                    max_increment=0.0125, load_step_timePeriod=0.5, n_flank=N_FLANK, tooth_size_mm=TOOTH_SIZE,
                     root_size_mm=ROOT_SIZE, body_size_mm=BODY_SIZE, crack_size_mm=CRACK_SIZE,
                     axial_layers=AXIAL_LAYERS, element_code='C3D8R', cpus=CPUS,
                     contact='SurfaceToSurfaceContactStd_FRICTLESS_HARD_FINITE_SLIDING',
                     stiffness_method='tangent_5_50pct', gear29=info29, gear95=info95,
-                    input_path=os.path.join(WORKDIR, JOB_NAME + '.inp'))
+                    input_path=os.path.join(WORKDIR, JOB_NAME + '.inp'),
+                    cae_path=os.path.join(WORKDIR, JOB_NAME + '.cae') if os.environ.get('TVMS3D_SAVE_CAE', '0') == '1' else '')
     with open(JOB_NAME + '_meta.json', 'w', encoding='utf-8') as handle:
         json.dump(metadata, handle, ensure_ascii=False, indent=2)
     print('[TVMS3D_BUILD_OK]')
