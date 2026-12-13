@@ -138,10 +138,9 @@ def create_gear(model, name, Z, offset, active_direction):
         pt = edge.pointOn[0]
         zvals = [v[2] for v in pts]
         radial = math.hypot(pt[0], pt[1])
-        bbox = edge.getBoundingBox()
         if abs(edge.getSize() - HALF_WIDTH) < 1e-5:
             axial_edges.append(edge)
-        if abs(bbox['zMin']) < 1e-6 and abs(bbox['zMax']) < 1e-6:
+        elif abs(pt[2]) < 1e-6:
             front_edges.append(edge)
             near_tip = crack_info and math.hypot(pt[0] - crack_info['tip_center_local'][0],
                                                  pt[1] - crack_info['tip_center_local'][1]) < 1.0
@@ -179,8 +178,9 @@ def create_gear(model, name, Z, offset, active_direction):
     axial_size = HALF_WIDTH / float(AXIAL_LAYERS)
     part.seedEdgeBySize(edges=axial_edges, size=axial_size, deviationFactor=0.05,
                         minSizeFactor=0.45, constraint=FINER, bias=BiasSingle)
-    front_faces = [f for f in part.faces if abs(f.getBoundingBox()['zMin']) < 1e-6 and
-                   abs(f.getBoundingBox()['zMax']) < 1e-6]
+    axial_labels = {e.label for e in axial_edges}
+    front_labels = {e.label for e in front_edges}
+    front_faces = [f for f in part.faces if all(e.label in front_labels for e in f.getEdges())]
     if len(front_faces) != 1:
         raise RuntimeError('Expected one sweep source face, got %d' % len(front_faces))
     part.setMeshControls(regions=part.faces[:], elemShape=HEX, technique=SWEEP)
@@ -193,16 +193,14 @@ def create_gear(model, name, Z, offset, active_direction):
         result = []
         for face in part.faces:
             edge_labels = {e.label for e in face.getEdges()}
-            bbox = face.getBoundingBox()
-            zs = [bbox['zMin'], bbox['zMax']]
             # 只选连接Z=0与Z=7.5的侧面；排除含相同前缘边的对称端面。
-            if edge_labels & labels and min(zs) < 1e-6 and max(zs) > HALF_WIDTH - 1e-6:
+            if edge_labels & labels and edge_labels & axial_labels and edge_labels & front_labels:
                 result.append(face)
         return result
     part.Surface(side1Faces=side_faces(bore_edges), name='Surf_Bore')
     part.Surface(side1Faces=side_faces(contact_edges), name='Surf_Teeth')
-    mid_faces = [f for f in part.faces if abs(f.getBoundingBox()['zMin'] - HALF_WIDTH) < 1e-6 and
-                 abs(f.getBoundingBox()['zMax'] - HALF_WIDTH) < 1e-6]
+    mid_faces = [f for f in part.faces if all(e.label not in axial_labels and
+                 abs(e.pointOn[0][2] - HALF_WIDTH) < 1e-6 for e in f.getEdges())]
     part.Set(faces=mid_faces, name='Set_Symmetry')
     bad = [e.label for e in part.elements if e.type != C3D8I]
     if bad:
