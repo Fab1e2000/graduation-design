@@ -134,7 +134,7 @@ def create_gear(model, name, Z, offset, active_direction):
     bore_edges, axial_edges, crack_edges = [], [], []
     active_centers = [a for a in centers if angular_distance(a, active_direction) <= 3.5 * p['step']]
     for edge in part.edges:
-        pts = [tuple(part.vertices[i].coordinate) for i in edge.getVertices()]
+        pts = [tuple(edge.pointOn[0]), tuple(edge.pointOn[-1])]
         pt = edge.pointOn[0]
         zvals = [v[2] for v in pts]
         radial = math.hypot(pt[0], pt[1])
@@ -178,7 +178,8 @@ def create_gear(model, name, Z, offset, active_direction):
     axial_size = HALF_WIDTH / float(AXIAL_LAYERS)
     part.seedEdgeBySize(edges=axial_edges, size=axial_size, deviationFactor=0.05,
                         minSizeFactor=0.45, constraint=FINER, bias=BiasSingle)
-    front_faces = [f for f in part.faces if all(abs(v.coordinate[2]) < 1e-6 for v in f.vertices)]
+    front_faces = [f for f in part.faces if all(abs(part.vertices[i].pointOn[2]) < 1e-6
+                                               for i in f.getVertices())]
     if len(front_faces) != 1:
         raise RuntimeError('Expected one sweep source face, got %d' % len(front_faces))
     part.setMeshControls(regions=part.faces[:], elemShape=HEX, technique=SWEEP)
@@ -191,14 +192,15 @@ def create_gear(model, name, Z, offset, active_direction):
         result = []
         for face in part.faces:
             edge_labels = {e.label for e in face.getEdges()}
-            zs = [v.coordinate[2] for v in face.vertices]
+            zs = [part.vertices[i].pointOn[2] for i in face.getVertices()]
             # 只选连接Z=0与Z=7.5的侧面；排除含相同前缘边的对称端面。
             if edge_labels & labels and min(zs) < 1e-6 and max(zs) > HALF_WIDTH - 1e-6:
                 result.append(face)
         return result
     part.Surface(side1Faces=side_faces(bore_edges), name='Surf_Bore')
     part.Surface(side1Faces=side_faces(contact_edges), name='Surf_Teeth')
-    mid_faces = [f for f in part.faces if all(abs(v.coordinate[2] - HALF_WIDTH) < 1e-6 for v in f.vertices)]
+    mid_faces = [f for f in part.faces if all(abs(part.vertices[i].pointOn[2] - HALF_WIDTH) < 1e-6
+                                             for i in f.getVertices())]
     part.Set(faces=mid_faces, name='Set_Symmetry')
     bad = [e.label for e in part.elements if e.type != C3D8I]
     if bad:
