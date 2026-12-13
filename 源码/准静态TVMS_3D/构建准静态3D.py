@@ -138,9 +138,10 @@ def create_gear(model, name, Z, offset, active_direction):
         pt = edge.pointOn[0]
         zvals = [v[2] for v in pts]
         radial = math.hypot(pt[0], pt[1])
+        bbox = edge.getBoundingBox()
         if abs(edge.getSize() - HALF_WIDTH) < 1e-5:
             axial_edges.append(edge)
-        if abs(pt[2]) < 1e-6 and edge.getSize() < HALF_WIDTH - 1e-5:
+        if abs(bbox['zMin']) < 1e-6 and abs(bbox['zMax']) < 1e-6:
             front_edges.append(edge)
             near_tip = crack_info and math.hypot(pt[0] - crack_info['tip_center_local'][0],
                                                  pt[1] - crack_info['tip_center_local'][1]) < 1.0
