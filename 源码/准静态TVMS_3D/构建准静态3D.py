@@ -1,0 +1,305 @@
+# -*- coding: utf-8 -*-
+"""第一级29/95半齿宽精细六面体准静态TVMS/STE建模（Abaqus Python）。
+
+严格沿用2D相位零点、S45C、10 N.m、0.001 rad位移控制、5%~50%反力矩口径。
+Z=0自由端，Z=7.5对称中面；RM3后处理乘2折回15 mm全齿宽。
+每个相位单独建模。承载区仅C3D8I六面体，无四面体。
+"""
+import importlib.util
+import json
+import math
+import os
+import traceback
+
+from caeModules import *
+import mesh
+from abaqus import mdb
+from abaqusConstants import *
+
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+CRACK_FILE = os.path.join(SCRIPT_DIR, '裂纹几何函数.py')
+_spec = importlib.util.spec_from_file_location('tvms3d_crack_geometry', CRACK_FILE)
+crack_geometry = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(crack_geometry)
+
+MODULE_M = 1.5
+ALPHA_DEG = 20.0
+GEAR_WIDTH = 15.0
+HALF_WIDTH = 7.5
+BORE_RADIUS = 12.7
+CENTER_DIST = 93.0
+Z1, Z2 = 29, 95
+LOAD_TORQUE_NMM = 10000.0
+ROTATION_RANGE = 0.001
+PRELOAD_ANGLE = -1.0e-5
+TOOTH_PITCH_DEG = 360.0 / Z1
+N_FLANK = int(os.environ.get('TVMS3D_N_FLANK', '80'))
+OUTPUT_INTERVALS = int(os.environ.get('TVMS3D_OUTPUT_INTERVALS', '80'))
+TOOTH_SIZE = float(os.environ.get('TVMS3D_TOOTH_SIZE_MM', '0.10'))
+ROOT_SIZE = float(os.environ.get('TVMS3D_ROOT_SIZE_MM', '0.17'))
+BODY_SIZE = float(os.environ.get('TVMS3D_BODY_SIZE_MM', '2.20'))
+CRACK_SIZE = float(os.environ.get('TVMS3D_CRACK_SIZE_MM', '0.045'))
+AXIAL_LAYERS = int(os.environ.get('TVMS3D_AXIAL_LAYERS', '10'))
+CPUS = int(os.environ.get('TVMS3D_CPUS', '4'))
+CASE = os.environ.get('TVMS3D_CASE', 'healthy').lower()
+PHASE_DEG = float(os.environ.get('TVMS3D_PHASE_DEG', '0.0'))
+JOB_NAME = os.environ.get('TVMS3D_JOB_NAME', 'TVMS3D_%s_%s' % (CASE, ('%08.4f' % PHASE_DEG).replace('.', 'p')))
+WORKDIR = os.environ.get('TVMS3D_WORKDIR', r'D:\Dev\abaSimu\abaSimulation\tvms_s1_3d_pilot')
+
+
+def polar(radius, angle):
+    return (radius * math.cos(angle), radius * math.sin(angle))
+
+
+def gear_parameters(Z):
+    r = 0.5 * MODULE_M * Z
+    rb = r * math.cos(math.radians(ALPHA_DEG))
+    rf = r - 1.25 * MODULE_M
+    ra = r + MODULE_M
+    step = 2.0 * math.pi / Z
+    inv_a = math.tan(math.radians(ALPHA_DEG)) - math.radians(ALPHA_DEG)
+    psi_b = math.pi / (2.0 * Z) + inv_a
+    r_start = max(rb, rf + 0.05)
+    ak = math.acos(min(1.0, rb / r_start))
+    th_start = psi_b - (math.tan(ak) - ak)
+    th_root = min(th_start + 0.08 * step, 0.40 * step)
+    return dict(r=r, rb=rb, rf=rf, ra=ra, step=step, psi_b=psi_b,
+                r_start=r_start, th_root=th_root)
+
+
+def involute_angle(radius, p):
+    ak = math.acos(min(1.0, p['rb'] / radius))
+    return p['psi_b'] - (math.tan(ak) - ak)
+
+
+def angular_distance(a, b):
+    return abs((a - b + math.pi) % (2.0 * math.pi) - math.pi)
+
+
+def make_profile_sketch(model, name, Z, offset, missing=False):
+    p = gear_parameters(Z)
+    sketch = model.ConstrainedSketch(name=name, sheetSize=max(260.0, MODULE_M * Z * 3.2))
+    centers = []
+    for i in range(Z):
+        if missing and i == 15:
+            continue
+        a0 = i * p['step'] + offset
+        centers.append(a0)
+        left = [polar(p['rf'], a0 - p['th_root'])]
+        right = []
+        for k in range(N_FLANK + 1):
+            rk = p['r_start'] + (p['ra'] - p['r_start']) * k / float(N_FLANK)
+            th = involute_angle(rk, p)
+            left.append(polar(rk, a0 - th))
+            right.append(polar(rk, a0 + th))
+        right.reverse()
+        right.append(polar(p['rf'], a0 + p['th_root']))
+        sketch.Spline(points=tuple(left))
+        sketch.ArcByCenterEnds(center=(0.0, 0.0), point1=left[-1],
+                               point2=right[0], direction=COUNTERCLOCKWISE)
+        sketch.Spline(points=tuple(right))
+    # 相邻齿根圆弧必须首尾相接，因此统一按已有齿中心角生成。
+    for idx, a0 in enumerate(centers):
+        end = polar(p['rf'], a0 + p['th_root'])
+        nxt = centers[(idx + 1) % len(centers)]
+        if idx == len(centers) - 1 and missing:
+            nxt = centers[0] + 2.0 * math.pi
+        start = polar(p['rf'], nxt - p['th_root'])
+        sketch.ArcByCenterEnds(center=(0.0, 0.0), point1=end, point2=start,
+                               direction=COUNTERCLOCKWISE)
+    sketch.CircleByCenterPerimeter(center=(0.0, 0.0), point1=(BORE_RADIUS, 0.0))
+    return sketch, p, centers
+
+
+def create_gear(model, name, Z, offset, active_direction):
+    missing = CASE == 'missing' and Z == Z2
+    cracked = CASE == 'crack' and Z == Z2
+    sk_name = 'Profile_' + name
+    sketch, p, centers = make_profile_sketch(model, sk_name, Z, offset, missing)
+    part = model.Part(name=name, dimensionality=THREE_D, type=DEFORMABLE_BODY)
+    part.BaseSolid(sketch=sketch, depth=HALF_WIDTH)
+    del model.sketches[sk_name]
+    crack_info = None
+    if cracked:
+        slot = model.ConstrainedSketch(name='CrackSlot_' + name, sheetSize=260.0)
+        crack_info = crack_geometry.draw_crack_slot(slot, Z=Z, angle_offset=offset)
+        # 草图位于XY平面，沿+Z贯穿半齿宽。
+        part.CutExtrude(sketch=slot, depth=HALF_WIDTH, flipExtent=OFF)
+        del model.sketches['CrackSlot_' + name]
+
+    front_edges, contact_edges, root_edges, fine_edges = [], [], [], []
+    bore_edges, axial_edges, crack_edges = [], [], []
+    active_centers = [a for a in centers if angular_distance(a, active_direction) <= 3.5 * p['step']]
+    for edge in part.edges:
+        pts = [tuple(v.coordinate) for v in edge.vertices]
+        pt = edge.pointOn[0]
+        zvals = [v[2] for v in pts]
+        radial = math.hypot(pt[0], pt[1])
+        if len(pts) == 2 and abs(abs(zvals[1] - zvals[0]) - HALF_WIDTH) < 1e-5:
+            axial_edges.append(edge)
+        if abs(pt[2]) < 1e-6 and abs(pt[2] - edge.pointOn[-1][2]) < 1e-6:
+            front_edges.append(edge)
+            near_tip = crack_info and math.hypot(pt[0] - crack_info['tip_center_local'][0],
+                                                 pt[1] - crack_info['tip_center_local'][1]) < 1.0
+            if near_tip:
+                crack_edges.append(edge)
+                fine_edges.append(edge)
+            elif radial < BORE_RADIUS + 0.3:
+                bore_edges.append(edge)
+            elif radial >= p['rf'] - 0.15:
+                if abs(radial - p['rf']) <= 0.30:
+                    root_edges.append(edge)
+                else:
+                    angle = math.atan2(pt[1], pt[0])
+                    if any(angular_distance(angle, a) <= 0.55 * p['step'] for a in active_centers):
+                        fine_edges.append(edge)
+                        if radial < p['ra'] - 0.05:
+                            contact_edges.append(edge)
+    if not contact_edges or not bore_edges:
+        raise RuntimeError('%s contact/bore faces empty: %d/%d' % (name, len(contact_edges), len(bore_edges)))
+    if not axial_edges or len(axial_edges) != len(front_edges):
+        raise RuntimeError('%s extrusion edges mismatch front=%d axial=%d' %
+                           (name, len(front_edges), len(axial_edges)))
+
+    # 2D横截面网格沿轴向扫掠，保证所有承载单元为六面体。
+    part.seedPart(size=BODY_SIZE, deviationFactor=0.05, minSizeFactor=0.4)
+    part.seedEdgeBySize(edges=fine_edges, size=TOOTH_SIZE, deviationFactor=0.04,
+                        minSizeFactor=0.4, constraint=FINER)
+    part.seedEdgeBySize(edges=root_edges, size=ROOT_SIZE, deviationFactor=0.05,
+                        minSizeFactor=0.4, constraint=FINER)
+    part.seedEdgeBySize(edges=bore_edges, size=1.25, deviationFactor=0.05,
+                        minSizeFactor=0.5, constraint=FINER)
+    if crack_edges:
+        part.seedEdgeBySize(edges=crack_edges, size=CRACK_SIZE, deviationFactor=0.02,
+                            minSizeFactor=0.25, constraint=FINER)
+    axial_size = HALF_WIDTH / float(AXIAL_LAYERS)
+    part.seedEdgeBySize(edges=axial_edges, size=axial_size, deviationFactor=0.05,
+                        minSizeFactor=0.45, constraint=FINER, bias=BiasSingle)
+    front_faces = [f for f in part.faces if all(abs(v.coordinate[2]) < 1e-6 for v in f.vertices)]
+    if len(front_faces) != 1:
+        raise RuntimeError('Expected one sweep source face, got %d' % len(front_faces))
+    part.setMeshControls(regions=part.faces[:], elemShape=HEX, technique=SWEEP)
+    part.setElementType(regions=(part.faces[:],),
+                        elemTypes=(mesh.ElemType(elemCode=C3D8I, elemLibrary=STANDARD),))
+    part.generateMesh()
+
+    def side_faces(edges):
+        labels = {e.label for e in edges}
+        result = []
+        for face in part.faces:
+            edge_labels = {e.label for e in face.getEdges()}
+            if edge_labels & labels and any(abs(v.coordinate[2]) > 1e-6 for v in face.vertices):
+                result.append(face)
+        return result
+    part.Surface(side1Faces=side_faces(bore_edges), name='Surf_Bore')
+    part.Surface(side1Faces=side_faces(contact_edges), name='Surf_Teeth')
+    mid_faces = [f for f in part.faces if all(abs(v.coordinate[2] - HALF_WIDTH) < 1e-6 for v in f.vertices)]
+    part.Set(faces=mid_faces, name='Set_Symmetry')
+    bad = [e.label for e in part.elements if e.type != C3D8I]
+    if bad:
+        raise RuntimeError('Non-C3D8I elements in load path: %d' % len(bad))
+    return part, dict(elements=len(part.elements), nodes=len(part.nodes),
+                      active_tooth_centers_deg=[math.degrees(a) for a in active_centers],
+                      contact_faces=len(part.surfaces['Surf_Teeth'].faces),
+                      bore_faces=len(part.surfaces['Surf_Bore'].faces),
+                      axial_layers=AXIAL_LAYERS, element_code='C3D8I',
+                      crack_geometry=crack_info, crack_mesh_mm=CRACK_SIZE if cracked else None,
+                      all_elements_hex=True)
+
+
+def build():
+    os.makedirs(WORKDIR, exist_ok=True)
+    os.chdir(WORKDIR)
+    for j in list(mdb.jobs.keys()):
+        del mdb.jobs[j]
+    for m in list(mdb.models.keys()):
+        if m.startswith('Model-TVMS3D'):
+            del mdb.models[m]
+    model = mdb.Model(name='Model-TVMS3D-%s' % CASE)
+    material = model.Material(name='S45C')
+    material.Density(table=((7.85e-9,),))
+    material.Elastic(table=((206000.0, 0.3),))
+    model.HomogeneousSolidSection(name='Sec_S45C', material='S45C')
+    phase_rad = math.radians(PHASE_DEG)
+    offset1 = phase_rad
+    offset2 = math.pi + math.pi / Z2 - (Z1 / Z2) * phase_rad
+    part29, info29 = create_gear(model, 'Gear_29', Z1, offset1, 0.0)
+    part95, info95 = create_gear(model, 'Gear_95', Z2, offset2, math.pi)
+    for part in (part29, part95):
+        region = part.Set(faces=part.faces[:], name='AllFaces_' + part.name)
+        part.SectionAssignment(region=region, sectionName='Sec_S45C')
+    assembly = model.rootAssembly
+    assembly.DatumCsysByDefault(CARTESIAN)
+    inst29 = assembly.Instance(name='Gear_29-1', part=part29, dependent=ON)
+    inst95 = assembly.Instance(name='Gear_95-1', part=part95, dependent=ON)
+    assembly.translate(instanceList=('Gear_95-1',), vector=(CENTER_DIST, 0.0, 0.0))
+    rp1_feat = assembly.ReferencePoint(point=(0.0, 0.0, 0.0))
+    rp2_feat = assembly.ReferencePoint(point=(CENTER_DIST, 0.0, 0.0))
+    rp1 = assembly.referencePoints[rp1_feat.id]
+    rp2 = assembly.referencePoints[rp2_feat.id]
+    set_rp1 = assembly.Set(referencePoints=(rp1,), name='Set_RP1')
+    set_rp2 = assembly.Set(referencePoints=(rp2,), name='Set_RP2')
+    for inst, rpset, cname in ((inst29, set_rp1, 'Coup_29'), (inst95, set_rp2, 'Coup_95')):
+        model.Coupling(name=cname, controlPoint=rpset, surface=inst.surfaces['Surf_Bore'],
+                       influenceRadius=WHOLE_SURFACE, couplingType=KINEMATIC,
+                       u1=ON, u2=ON, u3=ON, ur1=ON, ur2=ON, ur3=ON)
+        model.DisplacementBC(name='Sym-' + inst.name, createStepName='Initial',
+                             region=inst.sets['Set_Symmetry'], u3=0.0, ur1=0.0, ur2=0.0)
+    contact = model.ContactProperty('IntProp-Gear')
+    contact.TangentialBehavior(formulation=FRICTIONLESS)
+    contact.NormalBehavior(pressureOverclosure=HARD, allowSeparation=ON)
+    model.SurfaceToSurfaceContactStd('Int-Contact', 'Initial', inst29.surfaces['Surf_Teeth'],
+                                     inst95.surfaces['Surf_Teeth'], FINITE_SLIDING, 'IntProp-Gear')
+    model.StaticStep(name='Preload', previous='Initial', nlgeom=ON,
+                     initialInc=0.1, minInc=1e-8, maxInc=1.0, maxNumInc=100)
+    model.fieldOutputRequests['F-Output-1'].setValues(variables=('S',), numIntervals=1)
+    model.DisplacementBC(name='Pre-RP1', createStepName='Preload', region=set_rp1,
+                         u1=0.0, u2=0.0, u3=0.0, ur1=0.0, ur2=0.0, ur3=0.0)
+    model.DisplacementBC(name='Pre-RP2', createStepName='Preload', region=set_rp2,
+                         u1=0.0, u2=0.0, u3=0.0, ur1=0.0, ur2=0.0, ur3=PRELOAD_ANGLE)
+    model.StaticStep(name='Load', previous='Preload', nlgeom=ON,
+                     initialInc=0.01, minInc=1e-9, maxInc=0.0125, maxNumInc=200)
+    model.fieldOutputRequests['F-Output-1'].setValues(variables=('S',), numIntervals=1)
+    model.TabularAmplitude(name='Amp-Input', timeSpan=STEP, data=((0.0, 0.0), (1.0, 1.0)))
+    model.boundaryConditions['Pre-RP1'].setValuesInStep(stepName='Load', ur3=ROTATION_RANGE,
+                                                       amplitude='Amp-Input')
+    model.boundaryConditions['Pre-RP2'].setValuesInStep(stepName='Load', ur3=PRELOAD_ANGLE)
+    for rpname, rpset in (('Set_RP1', set_rp1), ('Set_RP2', set_rp2)):
+        model.HistoryOutputRequest(name='H-' + rpname, createStepName='Load',
+                                   variables=('U1', 'U2', 'U3', 'UR3', 'RM3'),
+                                   numIntervals=OUTPUT_INTERVALS, region=rpset)
+    assembly.regenerate()
+    job = mdb.Job(name=JOB_NAME, model=model.name, type=ANALYSIS,
+                  description='S1 3D %s phase %.8f deg half-width symmetry' % (CASE, PHASE_DEG),
+                  numCpus=CPUS, numDomains=CPUS, multiprocessingMode=DEFAULT)
+    job.writeInput(consistencyChecking=OFF)
+    if os.environ.get('TVMS3D_SAVE_CAE', '0') == '1':
+        mdb.saveAs(pathName=os.path.join(WORKDIR, JOB_NAME + '.cae'))
+    metadata = dict(job_name=JOB_NAME, case=CASE, phase_deg=PHASE_DEG,
+                    phase_rad=phase_rad, phase_zero_definition='tooth15_center_on_line_of_centers',
+                    full_cycle_offset_deg=192.4137931034483, z1=Z1, z2=Z2,
+                    module_mm=MODULE_M, pressure_angle_deg=ALPHA_DEG,
+                    full_width_mm=GEAR_WIDTH, half_width_symmetry=True, modeled_width_mm=HALF_WIDTH,
+                    reaction_scale_to_full_width=2.0, center_distance_mm=CENTER_DIST,
+                    load_torque_Nmm=LOAD_TORQUE_NMM, rotation_range_rad=ROTATION_RANGE,
+                    preload_angle_rad=PRELOAD_ANGLE, output_intervals=OUTPUT_INTERVALS,
+                    max_increment=0.0125, n_flank=N_FLANK, tooth_size_mm=TOOTH_SIZE,
+                    root_size_mm=ROOT_SIZE, body_size_mm=BODY_SIZE, crack_size_mm=CRACK_SIZE,
+                    axial_layers=AXIAL_LAYERS, element_code='C3D8I', cpus=CPUS,
+                    contact='SurfaceToSurfaceContactStd_FRICTLESS_HARD_FINITE_SLIDING',
+                    stiffness_method='tangent_5_50pct', gear29=info29, gear95=info95,
+                    input_path=os.path.join(WORKDIR, JOB_NAME + '.inp'))
+    with open(JOB_NAME + '_meta.json', 'w', encoding='utf-8') as handle:
+        json.dump(metadata, handle, ensure_ascii=False, indent=2)
+    print('[TVMS3D_BUILD_OK]')
+    print(json.dumps(metadata, ensure_ascii=False))
+
+
+if __name__ == '__main__':
+    try:
+        build()
+    except Exception:
+        os.makedirs(WORKDIR, exist_ok=True)
+        with open(os.path.join(WORKDIR, JOB_NAME + '_build_error.txt'), 'w', encoding='utf-8') as handle:
+            traceback.print_exc(file=handle)
+        raise
