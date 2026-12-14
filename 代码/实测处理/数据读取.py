@@ -19,11 +19,12 @@ import numpy as np
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 HEALTH_DATA_DIR = PROJECT_ROOT / "数据" / "采集数据" / "健康"
 SIM_DATA_DIR = PROJECT_ROOT / "数据" / "仿真数据"
-RESULT_DATA_DIR = PROJECT_ROOT / "分析" / "结果" / "表格"
-RESULT_GRAPH_DIR = PROJECT_ROOT / "分析" / "结果" / "图形"
-RESULT_REPORT_DIR = PROJECT_ROOT / "分析" / "结果" / "报告"
-RESULT_MEDIA_DIR = PROJECT_ROOT / "分析" / "结果" / "视频"
-RESULT_PPT_DIR = PROJECT_ROOT / "分析" / "结果" / "汇报配图"
+RESULT_ROOT = PROJECT_ROOT / "成果"
+RESULT_DATA_DIR = RESULT_ROOT / "表格"
+RESULT_GRAPH_DIR = RESULT_ROOT / "图形"
+RESULT_REPORT_DIR = RESULT_ROOT / "报告"
+RESULT_MEDIA_DIR = RESULT_ROOT / "视频"
+RESULT_PPT_DIR = RESULT_ROOT / "汇报配图"
 
 # 按数据来源分层的输出目录
 MEASURED_DATA_DIR = RESULT_DATA_DIR / "实测"
