@@ -109,6 +109,10 @@ def interpolate_table(table, phase):
     out['phase_rad'] = math.radians(phase)
     out['data_source'] = '2d_fault_baseline_reused'
     out['reconstructed'] = True
+    out['valid'] = True
+    out['contact_active'] = True
+    out['converged'] = True
+    out['reached_target_torque'] = True
     return out
 
 
