@@ -301,6 +301,7 @@ def build_batch(manifest_path, workdir):
     n_flank = int(cfg.get('n_flank', 60))
     cpus = int(cfg.get('cpus', 4))
     max_inc = float(cfg.get('max_inc', 0.01))
+    refine_half_teeth_g1 = cfg.get('refine_half_teeth_g1', None)
     refine_half_teeth_g2 = float(cfg.get('refine_half_teeth_g2', 7.5))
     phases = cfg['phases']
 
@@ -331,7 +332,9 @@ def build_batch(manifest_path, workdir):
     part29, info29 = create_and_mesh_gear(
         model, 'Gear_29', Z=Z1, base_offset=base_offset1,
         tooth_size_mm=tooth_size, root_size_mm=root_size, body_size_mm=body_size,
-        n_flank=n_flank, refine_center_angle=None, refine_half_teeth=None
+        n_flank=n_flank,
+        refine_center_angle=(0.0 if refine_half_teeth_g1 is not None else None),
+        refine_half_teeth=(float(refine_half_teeth_g1) if refine_half_teeth_g1 is not None else None)
     )
     part95, info95 = create_and_mesh_gear(
         model, 'Gear_95', Z=Z2, base_offset=base_offset2,
