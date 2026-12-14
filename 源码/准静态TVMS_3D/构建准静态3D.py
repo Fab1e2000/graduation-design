@@ -416,17 +416,17 @@ def build():
                          u1=0.0, u2=0.0, u3=0.0, ur1=0.0, ur2=0.0, ur3=0.0)
     model.DisplacementBC(name='Pre-RP2', createStepName='Preload', region=set_rp2,
                          u1=0.0, u2=0.0, u3=0.0, ur1=0.0, ur2=0.0, ur3=PRELOAD_ANGLE)
-    model.StaticStep(name='Load', previous='Preload', nlgeom=ON, timePeriod=0.125,
+    model.StaticStep(name='Load', previous='Preload', nlgeom=ON, timePeriod=0.5,
                      initialInc=0.01, minInc=1e-9, maxInc=0.0125, maxNumInc=200)
     model.fieldOutputRequests['F-Output-1'].setValues(variables=('S', 'U'), numIntervals=1)
-    model.TabularAmplitude(name='Amp-Input', timeSpan=STEP, data=((0.0, 0.0), (0.125, 1.0)))
+    model.TabularAmplitude(name='Amp-Input', timeSpan=STEP, data=((0.0, 0.0), (0.5, 1.0)))
     model.boundaryConditions['Pre-RP1'].setValuesInStep(stepName='Load', ur3=ROTATION_RANGE,
                                                        amplitude='Amp-Input')
     model.boundaryConditions['Pre-RP2'].setValuesInStep(stepName='Load', ur3=PRELOAD_ANGLE)
     for rpname, rpset in (('Set_RP1', set_rp1), ('Set_RP2', set_rp2)):
         model.HistoryOutputRequest(name='H-' + rpname, createStepName='Load',
                                    variables=('U1', 'U2', 'U3', 'UR3', 'RM3'),
-                                   numIntervals=OUTPUT_INTERVALS, timeMarks=OFF, region=rpset)
+                                   numIntervals=OUTPUT_INTERVALS, timeMarks=ON, region=rpset)
     assembly.regenerate()
     job = mdb.Job(name=JOB_NAME, model=model.name, type=ANALYSIS,
                   description='S1 3D %s phase %.8f deg half-width symmetry' % (CASE, PHASE_DEG),
@@ -442,7 +442,7 @@ def build():
                     reaction_scale_to_full_width=2.0, center_distance_mm=CENTER_DIST,
                     load_torque_Nmm=LOAD_TORQUE_NMM, rotation_range_rad=ROTATION_RANGE,
                     preload_angle_rad=PRELOAD_ANGLE, output_intervals=OUTPUT_INTERVALS,
-                    max_increment=0.0125, load_step_timePeriod=0.125, n_flank=N_FLANK,
+                    max_increment=0.0125, load_step_timePeriod=0.5, n_flank=N_FLANK,
                     spline_segment_points=SPLINE_SEGMENT_POINTS, tooth_size_mm=TOOTH_SIZE,
                     root_size_mm=ROOT_SIZE, body_size_mm=BODY_SIZE, crack_size_mm=CRACK_SIZE,
                     axial_layers=AXIAL_LAYERS, partition_large_gear=PARTITION_LARGE,
