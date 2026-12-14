@@ -123,6 +123,7 @@ def main():
     p.add_argument('--window-pitch', type=float, required=True)
     p.add_argument('--allow-sparse', action='store_true')
     p.add_argument('--baseline-2d', default='')
+    p.add_argument('--healthy-only', action='store_true')
     args = p.parse_args()
     n = args.points_per_pitch
     healthy_raw = load_results(args.healthy_results)
@@ -150,6 +151,17 @@ def main():
     sampled = [cycle[i] for i in range(0, n, 2)]
     write_csv(out_h.with_name(out_h.stem + '_60pt.csv'), sampled,
               fields + ['data_source', 'reconstructed'])
+    if args.healthy_only:
+        summary = dict(case='healthy', points_per_pitch=n, healthy_points=len(cycle),
+                       healthy_three_d_calculated_points=len(healthy_raw),
+                       healthy_two_d_reused_points=len(cycle) - len(healthy_raw),
+                       healthy_three_d_coverage=len(healthy_raw) / float(len(cycle)),
+                       half_width_symmetry=True, reaction_scale_to_full_width=2.0,
+                       stiffness_method='tangent_5_50pct')
+        out_h.with_name(out_h.stem + '_摘要.json').write_text(
+            json.dumps(summary, ensure_ascii=False, indent=2), encoding='utf-8')
+        print(json.dumps(summary, ensure_ascii=False, indent=2))
+        return
 
     fault_raw = load_results(args.fault_results)
     half = int(round(args.window_pitch * n))
