@@ -53,6 +53,8 @@ def main():
             continue
         openMdb(args.base_cae)
         model = mdb.models[base_meta['model_name']]
+        model.steps['Load'].setValues(timePeriod=0.5)
+        model.amplitudes['Amp-Input'].setValues(data=((0.0, 0.0), (0.5, 1.0)))
         assembly = model.rootAssembly
         assembly.rotate(instanceList=('Gear_29-1',), axisPoint=(0.0, 0.0, 0.0),
                         axisDirection=(0.0, 0.0, 1.0), angle=math.degrees(delta))
