@@ -419,7 +419,7 @@ def build():
     model.StaticStep(name='Load', previous='Preload', nlgeom=ON, timePeriod=0.5,
                      initialInc=0.01, minInc=1e-9, maxInc=0.0125, maxNumInc=200)
     model.fieldOutputRequests['F-Output-1'].setValues(variables=('S', 'U'), numIntervals=1)
-    model.TabularAmplitude(name='Amp-Input', timeSpan=STEP, data=((0.0, 0.0), (1.0, 1.0)))
+    model.TabularAmplitude(name='Amp-Input', timeSpan=STEP, data=((0.0, 0.0), (0.5, 1.0)))
     model.boundaryConditions['Pre-RP1'].setValuesInStep(stepName='Load', ur3=ROTATION_RANGE,
                                                        amplitude='Amp-Input')
     model.boundaryConditions['Pre-RP2'].setValuesInStep(stepName='Load', ur3=PRELOAD_ANGLE)
