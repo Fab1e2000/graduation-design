@@ -32,6 +32,14 @@ def main():
         print('[MASTER] stage %s exit=%s' % (stage['name'], proc.returncode), flush=True)
         if proc.returncode != 0:
             raise SystemExit(proc.returncode)
+        summary = stage.get("summary")
+        if summary:
+            summary_script = Path(__file__).with_name("汇总3D结果.py")
+            cmd = [sys.executable, "-u", str(summary_script)] + summary["args"]
+            print("[MASTER] summarize stage " + stage["name"], flush=True)
+            result = subprocess.run(cmd)
+            if result.returncode != 0:
+                raise SystemExit(result.returncode)
     print('[MASTER] all stages complete', flush=True)
 
 
