@@ -1,0 +1,14 @@
+{
+    "job_name":  "S1_2DV2_M005_P05",
+    "case":  "missing",
+    "group":  "missing_005",
+    "phase_deg":  3.103448,
+    "tooth_size_mm":  0.05,
+    "gear29_elements":  33732,
+    "gear95_elements":  25907,
+    "n_points":  101,
+    "end_time_s":  1.0,
+    "converged":  true,
+    "max_reaction_Nmm":  35788.2421875,
+    "curve_csv":  "S1_2DV2_M005_P05_曲线.csv"
+}
