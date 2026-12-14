@@ -8,6 +8,7 @@ import json
 import math
 import os
 import sys
+import importlib.util
 from pathlib import Path
 from types import SimpleNamespace
 from caeModules import *
@@ -68,13 +69,21 @@ def main():
                       numCpus=args.cpus, numDomains=args.cpus, multiprocessingMode=DEFAULT)
         os.chdir(str(work))
         job.writeInput(consistencyChecking=OFF)
+        repair = base_meta.get('mesh_repair', {})
+        if repair.get('type') == 'known_crack_column':
+            repair_script = Path(__file__).with_name('修复3D网格连接.py')
+            spec = importlib.util.spec_from_file_location('tvms3d_mesh_repair', repair_script)
+            module = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(module)
+            module.apply_known_repair(inp, repair['element_labels'], repair['node_order'], repair['node_updates'])
         meta = dict(base_meta)
         meta.update(job_name=job_name, phase_deg=phase, phase_rad=math.radians(phase),
                     base_cae=args.base_cae, base_phase_deg=base_phase,
                     instance_rotation_29_rad=delta, instance_rotation_95_rad=-(29.0 / 95.0) * delta,
                     instance_rotation_29_deg=math.degrees(delta),
                     instance_rotation_95_deg=-math.degrees((29.0 / 95.0) * delta),
-                    mesh_reused=True, load_step_timePeriod=0.5, cpus=args.cpus, input_path=str(inp))
+                    mesh_reused=True, load_step_timePeriod=0.5, cpus=args.cpus, input_path=str(inp),
+                    mesh_repair_applied=bool(repair.get('type') == 'known_crack_column'))
         (work / (job_name + '_meta.json')).write_text(
             json.dumps(meta, ensure_ascii=False, indent=2), encoding='utf-8')
         print('[INPUT] %s phase=%.8f' % (job_name, phase), flush=True)

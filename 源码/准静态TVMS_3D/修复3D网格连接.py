@@ -10,6 +10,39 @@ SIGNS = [(-1,-1,-1),(1,-1,-1),(1,1,-1),(-1,1,-1),
 PERMS = list(itertools.permutations(range(4)))
 
 
+def apply_known_repair(path, labels, order, updates):
+    """应用经前处理验证的裂纹槽口单元连接顺序与节点微调。"""
+    path = Path(path)
+    lines = path.read_text(encoding='utf-8', errors='replace').splitlines(keepends=True)
+    labels, updates = set(labels), {int(k): v for k, v in updates.items()}
+    part, mode = None, None
+    changed = 0
+    for i, raw in enumerate(lines):
+        stripped = raw.strip()
+        if stripped.startswith('*'):
+            key = stripped.split(',')[0].upper()
+            if key == '*PART':
+                part = stripped.split('name=')[1]
+            mode = 'NODE' if key == '*NODE' else ('ELEM' if key == '*ELEMENT' else None)
+            continue
+        if part != 'Gear_95' or not stripped or stripped.startswith('**'):
+            continue
+        values = [x.strip() for x in stripped.split(',') if x.strip()]
+        if mode == 'NODE' and int(values[0]) in updates:
+            xy = updates[int(values[0])]
+            lines[i] = '    %s, %.12g, %.12g, %s\n' % (values[0], xy[0], xy[1], values[3])
+            changed += 1
+        elif mode == 'ELEM' and not raw.startswith(',') and int(values[0]) in labels:
+            conn = [int(x) for x in values[1:9]]
+            conn = [conn[j] for j in order]
+            lines[i] = '    %d, %s\n' % (int(values[0]), ', '.join(str(n) for n in conn))
+            changed += 1
+    tmp = path.with_suffix('.repair.tmp')
+    tmp.write_text(''.join(lines), encoding='utf-8', newline='\n')
+    tmp.replace(path)
+    return changed
+
+
 def corner_dets(coords):
     dets = []
     for xi, eta, zeta in SIGNS:
