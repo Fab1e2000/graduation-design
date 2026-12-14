@@ -58,9 +58,9 @@ def main():
             continue
         openMdb(args.base_cae)
         model = mdb.models[base_meta['model_name']]
-        model.steps['Load'].setValues(timePeriod=0.5)
+        model.steps['Load'].setValues(timePeriod=0.25)
         amplitude_key = next(k for k in model.amplitudes.keys() if k.upper() == 'AMP-INPUT')
-        model.amplitudes[amplitude_key].setValues(data=((0.0, 0.0), (0.5, 1.0)))
+        model.amplitudes[amplitude_key].setValues(data=((0.0, 0.0), (0.25, 1.0)))
         assembly = model.rootAssembly
         assembly.rotate(instanceList=('Gear_29-1',), axisPoint=(0.0, 0.0, 0.0),
                         axisDirection=(0.0, 0.0, 1.0), angle=math.degrees(delta))
@@ -86,7 +86,7 @@ def main():
                     instance_rotation_29_rad=delta, instance_rotation_95_rad=-(29.0 / 95.0) * delta,
                     instance_rotation_29_deg=math.degrees(delta),
                     instance_rotation_95_deg=-math.degrees((29.0 / 95.0) * delta),
-                    mesh_reused=True, load_step_timePeriod=0.5, cpus=args.cpus, input_path=str(inp),
+                    mesh_reused=True, load_step_timePeriod=0.25, cpus=args.cpus, input_path=str(inp),
                     mesh_repair_applied=bool(repair.get('type') == 'known_crack_column'))
         (work / (job_name + '_meta.json')).write_text(
             json.dumps(meta, ensure_ascii=False, indent=2), encoding='utf-8')
