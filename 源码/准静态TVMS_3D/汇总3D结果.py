@@ -129,14 +129,23 @@ def main():
     expected_h = [round(i * PITCH / n, 10) for i in range(n + 1)]
     missing_h = [x for x in expected_h if x not in healthy_raw]
     invalid_h = [x for x in expected_h[:-1] if x in healthy_raw and not quality(healthy_raw[x])]
-    if missing_h or invalid_h:
+    if invalid_h or (missing_h and not args.allow_sparse):
         raise ValueError('健康相位缺失=%s 无效=%s' % (missing_h, invalid_h))
-    cycle = [healthy_raw[x] for x in expected_h[:-1]]
+    baseline_healthy = read_csv(args.baseline_2d) if args.baseline_2d else []
+    cycle = []
+    for phase in expected_h[:-1]:
+        if phase in healthy_raw:
+            row = dict(healthy_raw[phase])
+            row['data_source'] = 'healthy_3d_calculated'
+            row['reconstructed'] = False
+        else:
+            if not baseline_healthy:
+                raise ValueError('稀疏模式缺少 2D 健康基准: ' + args.baseline_2d)
+            row = interpolate_table(baseline_healthy, phase)
+            row['data_source'] = '2d_healthy_baseline_reused'
+        cycle.append(row)
     out_h = Path(args.healthy_output)
     fields = list(cycle[0].keys())
-    for row in cycle:
-        row['data_source'] = 'healthy_3d_calculated'
-        row['reconstructed'] = False
     write_csv(out_h, cycle, fields + ['data_source', 'reconstructed'])
     sampled = [cycle[i] for i in range(0, n, 2)]
     write_csv(out_h.with_name(out_h.stem + '_60pt.csv'), sampled,
@@ -199,6 +208,9 @@ def main():
     ste = [float(r['ste_rad']) for r in local_rows]
     summary = dict(case=args.case, points_per_pitch=n, healthy_points=len(cycle),
                    fault_points=len(local_rows), full_cycle_points=len(full),
+                   healthy_three_d_calculated_points=len(healthy_raw),
+                   healthy_two_d_reused_points=len(cycle) - len(healthy_raw),
+                   healthy_three_d_coverage=len(healthy_raw) / float(len(cycle)),
                    three_d_calculated_points=len(fault_raw),
                    two_d_reused_points=len(local_rows) - len(fault_raw),
                    three_d_coverage=len(fault_raw) / float(len(local_rows)),
