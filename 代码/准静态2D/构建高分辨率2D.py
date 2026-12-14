@@ -117,11 +117,12 @@ def sketch_involute_gear(sketch, Z, angle_offset, n_flank=60, missing_tooth_idx=
 
 def verify_2d_mesh_quality(part):
     """检查 2D 网格是否存在零/负面积退化单元。"""
-    node_xy = {n.label: (n.coordinates[0], n.coordinates[1]) for n in part.nodes}
+    # Abaqus CAE 中 element.connectivity 为 part.nodes 的 0 基下标
+    node_xy = [(n.coordinates[0], n.coordinates[1]) for n in part.nodes]
     bad = 0
     min_area = 1.0e9
     for el in part.elements:
-        pts = [node_xy[label] for label in el.connectivity]
+        pts = [node_xy[idx] for idx in el.connectivity]
         area2 = 0.0
         n_pts = len(pts)
         for i in range(n_pts):

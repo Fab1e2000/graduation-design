@@ -139,14 +139,20 @@ foreach ($spec in $ManifestSpecs) {
         $env:TVMS2D_SCRIPT_DIR = $WorkDir
         $env:TVMS2D_WORKDIR = $WorkDir
         $env:TVMS2D_MANIFEST_JSON = $mPath
-        Push-Location $WorkDir
-        & $AbaqusBat cae "noGUI=$AsciiBuild" *>&1 | Tee-Object -FilePath (Join-Path $WorkDir ($spec.name + ".build.log"))
-        $code = $LASTEXITCODE
-        Pop-Location
-        if ($code -ne 0) {
-            Write-Log "ERROR: 构建失败 $($spec.name), exit=$code"
-            exit $code
+        $outLog = Join-Path $WorkDir ($spec.name + ".build.out.log")
+        $errLog = Join-Path $WorkDir ($spec.name + ".build.err.log")
+        $pBuild = Start-Process -FilePath $AbaqusBat -ArgumentList @("cae", "noGUI=$AsciiBuild") -WorkingDirectory $WorkDir -Wait -PassThru -WindowStyle Hidden -RedirectStandardOutput $outLog -RedirectStandardError $errLog
+        $missingInp = @()
+        foreach ($p in $spec.data.phases) {
+            if (-not (Test-Path (Join-Path $WorkDir ($p.job_name + ".inp")))) {
+                $missingInp += $p.job_name
+            }
         }
+        if ($pBuild.ExitCode -ne 0 -or $missingInp.Count -gt 0) {
+            Write-Log "ERROR: 构建失败 $($spec.name) exit=$($pBuild.ExitCode) 缺失INP=$($missingInp -join ',')"
+            exit 1
+        }
+        Write-Log "构建成功: $($spec.name) ($($spec.data.phases.Count) 个 INP)"
     } else {
         Write-Log "跳过构建（INP 已存在）: $($spec.name)"
     }
@@ -206,10 +212,8 @@ foreach ($jn in $AllJobs) {
     # 导出至 ASCII 临时路径再移入中文目录，避免 Abaqus Python 编码差异
     $tmpCsv = Join-Path $WorkDir ($jn + "_curve_tmp.csv")
     $tmpJson = Join-Path $WorkDir ($jn + "_summary_tmp.json")
-    Push-Location $WorkDir
-    & $AbaqusBat python $AsciiExport $odbPath $metaPath $tmpCsv $tmpJson *>&1 | Tee-Object -FilePath (Join-Path $WorkDir "$jn.export.log")
-    $code = $LASTEXITCODE
-    Pop-Location
+    $pExp = Start-Process -FilePath $AbaqusBat -ArgumentList @("python", $AsciiExport, $odbPath, $metaPath, $tmpCsv, $tmpJson) -WorkingDirectory $WorkDir -Wait -PassThru -WindowStyle Hidden -RedirectStandardOutput (Join-Path $WorkDir "$jn.export.out.log") -RedirectStandardError (Join-Path $WorkDir "$jn.export.err.log")
+    $code = $pExp.ExitCode
     if ($code -ne 0 -or -not (Test-Path $tmpCsv)) {
         Write-Log "ERROR: 导出失败: $jn (exit=$code)"
         $failedExports++
