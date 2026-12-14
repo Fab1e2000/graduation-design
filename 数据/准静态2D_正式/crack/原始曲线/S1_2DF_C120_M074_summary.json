@@ -1,0 +1,14 @@
+{
+    "job_name":  "S1_2DF_C120_M074",
+    "case":  "crack",
+    "group":  "crack_120",
+    "phase_deg":  -7.65517241,
+    "tooth_size_mm":  0.05,
+    "gear29_elements":  12830,
+    "gear95_elements":  22973,
+    "n_points":  101,
+    "end_time_s":  1.0,
+    "converged":  true,
+    "max_reaction_Nmm":  71750.046875,
+    "curve_csv":  "S1_2DF_C120_M074_曲线.csv"
+}

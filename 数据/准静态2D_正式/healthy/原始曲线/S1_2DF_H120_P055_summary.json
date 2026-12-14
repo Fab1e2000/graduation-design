@@ -1,0 +1,14 @@
+{
+    "job_name":  "S1_2DF_H120_P055",
+    "case":  "healthy",
+    "group":  "healthy_120",
+    "phase_deg":  5.68965517,
+    "tooth_size_mm":  0.05,
+    "gear29_elements":  12830,
+    "gear95_elements":  23080,
+    "n_points":  101,
+    "end_time_s":  1.0,
+    "converged":  true,
+    "max_reaction_Nmm":  78634.2578125,
+    "curve_csv":  "S1_2DF_H120_P055_曲线.csv"
+}

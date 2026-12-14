@@ -1,0 +1,14 @@
+{
+    "job_name":  "S1_2DF_M120_P102",
+    "case":  "missing",
+    "group":  "missing_120",
+    "phase_deg":  10.55172414,
+    "tooth_size_mm":  0.05,
+    "gear29_elements":  12830,
+    "gear95_elements":  22225,
+    "n_points":  101,
+    "end_time_s":  1.0,
+    "converged":  true,
+    "max_reaction_Nmm":  57550.09375,
+    "curve_csv":  "S1_2DF_M120_P102_曲线.csv"
+}
