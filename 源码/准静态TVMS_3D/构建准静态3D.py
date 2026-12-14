@@ -426,7 +426,7 @@ def build():
     for rpname, rpset in (('Set_RP1', set_rp1), ('Set_RP2', set_rp2)):
         model.HistoryOutputRequest(name='H-' + rpname, createStepName='Load',
                                    variables=('U1', 'U2', 'U3', 'UR3', 'RM3'),
-                                   numIntervals=OUTPUT_INTERVALS, region=rpset)
+                                   numIntervals=OUTPUT_INTERVALS, timeMarks=OFF, region=rpset)
     assembly.regenerate()
     job = mdb.Job(name=JOB_NAME, model=model.name, type=ANALYSIS,
                   description='S1 3D %s phase %.8f deg half-width symmetry' % (CASE, PHASE_DEG),

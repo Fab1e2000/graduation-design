@@ -59,6 +59,8 @@ def main():
         openMdb(args.base_cae)
         model = mdb.models[base_meta['model_name']]
         model.steps['Load'].setValues(timePeriod=0.25)
+        for request in model.historyOutputRequests.values():
+            request.setValues(timeMarks=OFF)
         amplitude_key = next(k for k in model.amplitudes.keys() if k.upper() == 'AMP-INPUT')
         model.amplitudes[amplitude_key].setValues(data=((0.0, 0.0), (0.25, 1.0)))
         assembly = model.rootAssembly
