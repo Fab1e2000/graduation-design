@@ -15,6 +15,10 @@ from caeModules import *
 from abaqus import mdb
 from abaqusConstants import *
 
+SCRIPT_DIR = os.environ.get('TVMS3D_SCRIPT_DIR')
+if not SCRIPT_DIR:
+    SCRIPT_DIR = os.path.dirname(os.path.abspath(globals()['__file__'])) if '__file__' in globals() else os.getcwd()
+
 
 def main():
     args = SimpleNamespace(base_cae=os.environ.get('TVMS3D_BASE_CAE'),
@@ -71,7 +75,7 @@ def main():
         job.writeInput(consistencyChecking=OFF)
         repair = base_meta.get('mesh_repair', {})
         if repair.get('type') == 'known_crack_column':
-            repair_script = Path(__file__).with_name('修复3D网格连接.py')
+            repair_script = Path(SCRIPT_DIR) / '修复3D网格连接.py'
             spec = importlib.util.spec_from_file_location('tvms3d_mesh_repair', repair_script)
             module = importlib.util.module_from_spec(spec)
             spec.loader.exec_module(module)
