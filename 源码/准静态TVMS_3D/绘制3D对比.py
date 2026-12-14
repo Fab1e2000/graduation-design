@@ -64,12 +64,17 @@ def main():
     if available:
         fig, axes = plt.subplots(2, len(available), figsize=(6.0 * len(available), 6.8), squeeze=False)
         for col, (name, f2, f3) in enumerate(available):
+            calculated = [r for r in f3 if '3d_calculated' in r.get('data_source', '')]
             axes[0, col].plot(array(f2, 'phase_deg'), array(f2, 'km_N_m') / 1e6, '--', lw=1, label='2D')
-            axes[0, col].plot(array(f3, 'phase_deg'), array(f3, 'km_N_m') / 1e6, '-', lw=1.5, label='3D')
+            if calculated:
+                axes[0, col].plot(array(calculated, 'phase_deg'), array(calculated, 'km_N_m') / 1e6,
+                                  'o', ms=3, label='3D 计算')
             axes[0, col].set(title=name, ylabel='TVMS / (MN/m)')
             axes[0, col].legend(frameon=False)
             axes[1, col].plot(array(f2, 'phase_deg'), array(f2, 'ste_rad') * 1e3, '--', lw=1)
-            axes[1, col].plot(array(f3, 'phase_deg'), array(f3, 'ste_rad') * 1e3, '-', lw=1.5)
+            if calculated:
+                axes[1, col].plot(array(calculated, 'phase_deg'), array(calculated, 'ste_rad') * 1e3,
+                                  'o', ms=3)
             axes[1, col].set(xlabel='局部相位 / °', ylabel='STE / mrad')
         fig.tight_layout()
         fig.savefig(out / 'TVMS_STE_2D_vs_3D_三工况.png', dpi=220)

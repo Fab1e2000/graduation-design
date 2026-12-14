@@ -5,6 +5,7 @@
 标准库实现，可在Mac或Windows运行；不调用Abaqus、不修改2D数据。
 """
 import argparse
+import bisect
 import csv
 import json
 import math
@@ -91,6 +92,26 @@ def load_results(results_dir):
     return rows
 
 
+def interpolate_table(table, phase):
+    xs = [float(r['phase_deg']) for r in table]
+    if phase < xs[0] - 1e-9 or phase > xs[-1] + 1e-9:
+        raise ValueError('2D 基准不覆盖相位 %.10f' % phase)
+    idx = min(max(bisect.bisect_left(xs, phase), 1), len(xs) - 1)
+    a, b = table[idx - 1], table[idx]
+    f = (phase - float(a['phase_deg'])) / (float(b['phase_deg']) - float(a['phase_deg']))
+    out = {}
+    for key, value in a.items():
+        try:
+            out[key] = float(value) * (1.0 - f) + float(b[key]) * f
+        except (ValueError, TypeError, KeyError):
+            out[key] = value
+    out['phase_deg'] = phase
+    out['phase_rad'] = math.radians(phase)
+    out['data_source'] = '2d_fault_baseline_reused'
+    out['reconstructed'] = True
+    return out
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument('--healthy-results', required=True)
@@ -100,6 +121,8 @@ def main():
     p.add_argument('--fault-results', required=True)
     p.add_argument('--fault-output', required=True)
     p.add_argument('--window-pitch', type=float, required=True)
+    p.add_argument('--allow-sparse', action='store_true')
+    p.add_argument('--baseline-2d', default='')
     args = p.parse_args()
     n = args.points_per_pitch
     healthy_raw = load_results(args.healthy_results)
@@ -125,14 +148,20 @@ def main():
     expected_f = [round(i * PITCH / n, 10) for i in local_indices]
     missing_f = [x for x in expected_f if x not in fault_raw]
     invalid_f = [x for x in expected_f if x in fault_raw and not quality(fault_raw[x])]
-    if missing_f or invalid_f:
+    if invalid_f or (missing_f and not args.allow_sparse):
         raise ValueError('故障相位缺失=%d 无效=%d；示例缺失=%s' %
                          (len(missing_f), len(invalid_f), missing_f[:10]))
+    baseline_2d = read_csv(args.baseline_2d) if args.baseline_2d else []
     local_rows = []
     for phase in expected_f:
-        row = dict(fault_raw[phase])
-        row['data_source'] = args.case + '_3d_calculated'
-        row['reconstructed'] = False
+        if phase in fault_raw:
+            row = dict(fault_raw[phase])
+            row['data_source'] = args.case + '_3d_calculated'
+            row['reconstructed'] = False
+        else:
+            if not baseline_2d:
+                raise ValueError('稀疏模式缺少 2D 故障基准: ' + args.baseline_2d)
+            row = interpolate_table(baseline_2d, phase)
         local_rows.append(row)
     out_f = Path(args.fault_output)
     local_path = out_f.with_name(out_f.stem.replace('_全周期', '_%dpt_局部' % n))
@@ -158,8 +187,9 @@ def main():
               fields + ['data_source', 'reconstructed'])
 
     boundary = []
+    local_map = {round(float(r['phase_deg']), 10): r for r in local_rows}
     for phase in (expected_f[0], expected_f[-1]):
-        fault = fault_raw[phase]
+        fault = local_map[round(phase, 10)]
         ref = interpolate_cycle(cycle, phase + 0.5 * PITCH)
         km_rel = abs(float(fault['km_N_m']) / float(ref['km_N_m']) - 1.0)
         ste_abs = abs(float(fault['ste_rad']) - float(ref['ste_rad']))
@@ -169,6 +199,9 @@ def main():
     ste = [float(r['ste_rad']) for r in local_rows]
     summary = dict(case=args.case, points_per_pitch=n, healthy_points=len(cycle),
                    fault_points=len(local_rows), full_cycle_points=len(full),
+                   three_d_calculated_points=len(fault_raw),
+                   two_d_reused_points=len(local_rows) - len(fault_raw),
+                   three_d_coverage=len(fault_raw) / float(len(local_rows)),
                    window_pitch=args.window_pitch, full_cycle_offset_deg=CENTER_PITCH * PITCH,
                    km_mean_N_m=statistics.fmean(km), km_min_N_m=min(km), km_max_N_m=max(km),
                    ste_mean_rad=statistics.fmean(ste), boundary_checks=boundary,
