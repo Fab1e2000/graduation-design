@@ -123,7 +123,7 @@ def main():
     parser.add_argument('--root', required=True)
     parser.add_argument('--parallel', type=int, default=2)
     parser.add_argument('--cpus', type=int, default=4)
-    parser.add_argument('--deadline', default='2026-12-15T17:30:00+08:00')
+    parser.add_argument('--deadline', default='2099-12-31T23:59:00+08:00')
     parser.add_argument('--max-wall-seconds', type=float, default=0)
     args = parser.parse_args()
     root = Path(args.root)
