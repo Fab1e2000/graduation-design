@@ -1,0 +1,97 @@
+{
+  "model": "第一级 29/95 直齿轮副 · 高分辨率 2D 平面应力（0.05 mm 固定网格旋转，120 点/齿距）",
+  "counts": {
+    "healthy_local_with_margin": 133,
+    "healthy_cycle": 120,
+    "crack_local": 301,
+    "missing_local": 301,
+    "full_cycle_points": 11400,
+    "total_calculated_phases": 735,
+    "all_valid": true
+  },
+  "zero_reference": {
+    "theta_zero_ref_mrad": 0.03703,
+    "theta_zero_std_mrad": 0.00136,
+    "old_2d_std_mrad": 0.0138
+  },
+  "healthy_metrics_10Nm": {
+    "km_eff_mean_MNm": 182.614,
+    "km_eff_min_MNm": 143.795,
+    "km_eff_max_MNm": 194.112,
+    "ste_total_mean_mrad": 0.13246,
+    "closure_km_rel_err_pct": 0.1032,
+    "closure_ste_abs_err_mrad": 0.00013,
+    "double_tooth_max_step_jump_MNm": 2.02,
+    "double_tooth_rms_step_jump_MNm": 0.787,
+    "double_tooth_max_step_ste_mrad": 0.00135,
+    "old_2d_double_tooth_max_jump_MNm": 6.19
+  },
+  "crack_metrics_10Nm": {
+    "local_km_eff_mean_MNm": 172.71,
+    "km_eff_min_MNm": 123.712,
+    "km_eff_min_phase_deg": 2.1724,
+    "single_tooth_drop_vs_healthy_pct": 14.03,
+    "ste_total_max_mrad": 0.1935,
+    "boundaries": {
+      "left_boundary": {
+        "phase_idx": -120,
+        "phase_deg": -12.4138,
+        "calc_km_eff_MNm": 189.946,
+        "healthy_km_eff_MNm": 190.633,
+        "km_rel_err_pct": 0.3604,
+        "ste_abs_err_mrad": 0.00045,
+        "passed_1pct": true
+      },
+      "right_boundary": {
+        "phase_idx": 180,
+        "phase_deg": 18.6207,
+        "calc_km_eff_MNm": 189.99,
+        "healthy_km_eff_MNm": 191.215,
+        "km_rel_err_pct": 0.6403,
+        "ste_abs_err_mrad": 0.00081,
+        "passed_1pct": true
+      }
+    }
+  },
+  "missing_metrics_10Nm": {
+    "local_km_eff_mean_MNm": 135.648,
+    "km_eff_min_MNm": 40.234,
+    "ste_total_max_mrad": 0.595,
+    "ste_total_peak_phase_deg": 2.4828,
+    "disengaged_phase_count": 25,
+    "disengaged_span_deg": [
+      1.3448,
+      3.8276
+    ],
+    "disengaged_width_deg": 2.4828,
+    "max_gap_mrad": 0.4297,
+    "max_gap_loa_um": 8.78,
+    "deadzone_unimodal_no_reverse_spike": true,
+    "multiload_min_km_eff_5_10_15_20Nm_MNm": [
+      23.52,
+      40.23,
+      53.41,
+      63.68
+    ],
+    "boundaries": {
+      "left_boundary": {
+        "phase_idx": -120,
+        "phase_deg": -12.4138,
+        "calc_km_eff_MNm": 190.403,
+        "healthy_km_eff_MNm": 190.633,
+        "km_rel_err_pct": 0.1207,
+        "ste_abs_err_mrad": 0.00015,
+        "passed_1pct": true
+      },
+      "right_boundary": {
+        "phase_idx": 180,
+        "phase_deg": 18.6207,
+        "calc_km_eff_MNm": 191.274,
+        "healthy_km_eff_MNm": 191.215,
+        "km_rel_err_pct": 0.0309,
+        "ste_abs_err_mrad": 4e-05,
+        "passed_1pct": true
+      }
+    }
+  }
+}
