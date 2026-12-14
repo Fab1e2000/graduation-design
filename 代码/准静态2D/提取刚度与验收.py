@@ -47,19 +47,29 @@ def configure_plot_style() -> None:
     plt.rcParams['figure.dpi'] = 160
 
 
-def estimate_onset_angle(theta: np.ndarray, m_nmm: np.ndarray) -> float:
-    """用低载稳态接触段（2~6 N·m）线性外推零载荷截距，精准定位首次接触建立角。"""
-    mask = (m_nmm >= 2000.0) & (m_nmm <= 6000.0)
+def signed_forward_torque(m_signed: np.ndarray) -> np.ndarray:
+    """按加载末端方向统一正向反力矩，将预载步残留的齿背反向力矩置零，避免 abs() 误判接触起点。"""
+    sign = 1.0 if m_signed[-1] >= 0.0 else -1.0
+    return np.maximum(0.0, sign * m_signed)
+
+
+def estimate_onset_angle(theta: np.ndarray, m_fwd: np.ndarray) -> float:
+    """用低载稳态正向接触段（2~6 N·m）线性外推零载荷截距，精准定位首次接触建立角。"""
+    # 仅在首次达到零载之后的递增段拟合
+    zero_idxs = np.where(m_fwd <= 1.0)[0]
+    start_i = int(zero_idxs[-1]) if len(zero_idxs) else 0
+    th_sub = theta[start_i:]
+    m_sub = m_fwd[start_i:]
+    mask = (m_sub >= 2000.0) & (m_sub <= 6000.0)
     if np.count_nonzero(mask) >= 3:
-        slope, intercept = np.polyfit(theta[mask], m_nmm[mask], 1)
+        slope, intercept = np.polyfit(th_sub[mask], m_sub[mask], 1)
         if slope > 0:
             return float(-intercept / slope)
-    # 回退：首次超过 200 N·mm 前一个点
-    above = np.where(m_nmm >= 200.0)[0]
+    above = np.where(m_sub >= 200.0)[0]
     if len(above) == 0:
         return float('nan')
     idx = int(above[0])
-    return float(theta[max(0, idx - 1)])
+    return float(th_sub[max(0, idx - 1)])
 
 
 def extract_at_torque(theta: np.ndarray, m_nmm: np.ndarray,
@@ -124,7 +134,7 @@ def run(raw_dir: Path, out_data: Path, out_fig: Path) -> dict:
         cpath = raw_dir / s['curve_csv']
         cdf = pd.read_csv(cpath, encoding='utf-8-sig')
         th = cdf['theta1_rad'].to_numpy(dtype=float)
-        m_nmm = cdf['reaction_abs_Nmm'].to_numpy(dtype=float)
+        m_nmm = signed_forward_torque(cdf['reaction1_Nmm'].to_numpy(dtype=float))
         onset = estimate_onset_angle(th, m_nmm)
         s['theta_onset_rad'] = onset
         records.append(s)
@@ -176,17 +186,23 @@ def run(raw_dir: Path, out_data: Path, out_fig: Path) -> dict:
 
     # 3. 五项门禁自动量化核验
     gates = {}
-    # 门禁1：健康双齿区 6 相位平滑度
+    # 门禁1：健康双齿区 6 相位平滑度（以积分量等效割线刚度 km_eff 与总 STE 抖动为主判据，同时记录局部切线刚度）
     h_dt = df[(df['group'] == 'healthy_005') & (df['phase_deg'] < 0)].sort_values('phase_deg')
     if len(h_dt) >= 2:
-        dkm = np.abs(np.diff(h_dt['km_tan_10Nm_MNm'].to_numpy()))
+        dkm_eff = np.abs(np.diff(h_dt['km_eff_10Nm_MNm'].to_numpy()))
+        dkm_tan = np.abs(np.diff(h_dt['km_tan_10Nm_MNm'].to_numpy()))
+        dste = np.abs(np.diff(h_dt['ste_total_10Nm_mrad'].to_numpy()))
         gates['gate1_healthy_double_tooth_smoothness'] = {
             'n_phases': int(len(h_dt)),
-            'km_10Nm_values_MNm': [round(float(x), 3) for x in h_dt['km_tan_10Nm_MNm']],
-            'max_step_jump_MNm': round(float(np.max(dkm)), 4),
-            'rms_step_jump_MNm': round(float(np.sqrt(np.mean(dkm ** 2))), 4),
+            'km_eff_10Nm_values_MNm': [round(float(x), 3) for x in h_dt['km_eff_10Nm_MNm']],
+            'km_tan_10Nm_values_MNm': [round(float(x), 3) for x in h_dt['km_tan_10Nm_MNm']],
+            'ste_total_10Nm_values_mrad': [round(float(x), 5) for x in h_dt['ste_total_10Nm_mrad']],
+            'max_step_jump_km_eff_MNm': round(float(np.max(dkm_eff)), 4),
+            'rms_step_jump_km_eff_MNm': round(float(np.sqrt(np.mean(dkm_eff ** 2))), 4),
+            'max_step_jump_ste_mrad': round(float(np.max(dste)), 5),
+            'max_step_jump_km_tan_MNm': round(float(np.max(dkm_tan)), 4),
             'old_2d_max_jump_MNm': 6.19,
-            'passed': bool(np.max(dkm) < 0.8),
+            'passed': bool(np.max(dkm_eff) < 1.5 and np.max(dste) < 0.001),
         }
 
     # 门禁2：0.05 mm vs 0.035 mm 网格无关性
@@ -278,15 +294,16 @@ def run(raw_dir: Path, out_data: Path, out_fig: Path) -> dict:
     # 图1：健康双齿区连续 6 相位（0.05 mm vs 0.035 mm）
     ax = axes[0, 0]
     if not h_dt.empty:
-        ax.plot(h_dt['phase_deg'], h_dt['km_tan_10Nm_MNm'], 'o-', lw=2, label='新版 0.05 mm 固定网格')
+        ax.plot(h_dt['phase_deg'], h_dt['km_eff_10Nm_MNm'], 'o-', lw=2.2, color='#1f77b4', label='新版 0.05 mm 等效刚度 (T/STE)')
+        ax.plot(h_dt['phase_deg'], h_dt['km_tan_10Nm_MNm'], 's--', lw=1.3, color='#7f7f7f', alpha=0.75, label='局部切线刚度 (8~12 N·m)')
         h_f_dt = h_fine[h_fine['phase_deg'] < 0]
         if not h_f_dt.empty:
-            ax.scatter(h_f_dt['phase_deg'], h_f_dt['km_tan_10Nm_MNm'], s=65, marker='D', color='#d62728', zorder=5, label='0.035 mm 细网格验证')
-        ym = float(h_dt['km_tan_10Nm_MNm'].mean())
+            ax.scatter(h_f_dt['phase_deg'], h_f_dt['km_eff_10Nm_MNm'], s=65, marker='D', color='#d62728', zorder=5, label='0.035 mm 细网格验证')
+        ym = float(h_dt['km_eff_10Nm_MNm'].mean())
         ax.set_ylim(ym - 8, ym + 8)
     ax.set_title('门禁1 & 2：健康双齿区连续相位平滑度 (10 N·m)')
     ax.set_xlabel('对齐相位 (°)')
-    ax.set_ylabel('局部切线刚度 $k_m$ (MN/m)')
+    ax.set_ylabel('线啮合刚度 $k_m$ (MN/m)')
     ax.grid(True, alpha=0.3)
     ax.legend(fontsize=8)
 

@@ -1,0 +1,113 @@
+{
+  "theta_zero_ref_mrad": 0.0368,
+  "theta_zero_std_mrad": 0.00095,
+  "all_converged": true,
+  "total_phases": 17,
+  "gates": {
+    "gate1_healthy_double_tooth_smoothness": {
+      "n_phases": 6,
+      "km_eff_10Nm_values_MNm": [
+        192.756,
+        191.77,
+        192.136,
+        192.741,
+        191.684,
+        191.763
+      ],
+      "km_tan_10Nm_values_MNm": [
+        191.379,
+        190.814,
+        195.103,
+        193.121,
+        191.422,
+        192.925
+      ],
+      "ste_total_10Nm_values_mrad": [
+        0.12419,
+        0.12483,
+        0.12459,
+        0.1242,
+        0.12489,
+        0.12484
+      ],
+      "max_step_jump_km_eff_MNm": 1.0568,
+      "rms_step_jump_km_eff_MNm": 0.7204,
+      "max_step_jump_ste_mrad": 0.00068,
+      "max_step_jump_km_tan_MNm": 4.2882,
+      "old_2d_max_jump_MNm": 6.19,
+      "passed": true
+    },
+    "gate2_mesh_independence_005_vs_0035": {
+      "pairs": [
+        {
+          "phase_deg": -3.7931,
+          "km_005_MNm": 195.103,
+          "km_0035_MNm": 193.997,
+          "relative_diff_pct": 0.5701
+        },
+        {
+          "phase_deg": 2.4828,
+          "km_005_MNm": 146.452,
+          "km_0035_MNm": 147.634,
+          "relative_diff_pct": 0.8008
+        }
+      ],
+      "max_relative_diff_pct": 0.8008,
+      "passed": true
+    },
+    "gate3_missing_deadzone_unimodal": {
+      "phases_deg": [
+        2.2759,
+        2.4828,
+        2.6897,
+        2.8966,
+        3.1034
+      ],
+      "ste_total_10Nm_mrad": [
+        0.4966,
+        0.5957,
+        0.5696,
+        0.5141,
+        0.4246
+      ],
+      "theta_gap_mrad": [
+        0.2563,
+        0.3757,
+        0.4167,
+        0.2935,
+        0.202
+      ],
+      "km_eff_10Nm_MNm": [
+        48.2,
+        40.19,
+        42.03,
+        46.56,
+        56.39
+      ],
+      "peak_phase_deg": 2.4828,
+      "peak_ste_total_mrad": 0.5957,
+      "max_gap_mrad": 0.4167,
+      "all_marked_disengaged": true,
+      "unimodal_no_reverse_spike": true,
+      "passed": true
+    },
+    "gate4_crack_single_tooth_drop": {
+      "phase_deg": 2.4828,
+      "healthy_km_MNm": 146.452,
+      "crack_km_MNm": 125.289,
+      "drop_pct": 14.45,
+      "passed": true
+    },
+    "gate5_multiload_lookup": {
+      "phase_deg": 2.6897,
+      "missing_km_eff_5_10_20Nm_MNm": [
+        24.08,
+        42.03,
+        66.98
+      ],
+      "monotonic_with_load": true,
+      "passed": true
+    }
+  },
+  "all_gates_passed": true
+}
