@@ -63,18 +63,23 @@ def crack_slot_geometry(Z=95, module_mm=1.5, alpha_deg=20.0,
     radial = (math.cos(angle), math.sin(angle))
     inward = (-math.cos(math.radians(cfg['angle_deg'])),
               -math.sin(math.radians(cfg['angle_deg'])))
-    axis = (math.cos(a0) * inward[0] + math.sin(a0) * inward[1],
-            -math.sin(a0) * inward[0] + math.cos(a0) * inward[1])
+    axis = (math.cos(a0) * inward[0] - math.sin(a0) * inward[1],
+            math.sin(a0) * inward[0] + math.cos(a0) * inward[1])
     normal = (-axis[1], axis[0])
-    start = (radial[0] * (rf + 0.03), radial[1] * (rf + 0.03))
+    # 槽口几何基准位于齿根圆角处；向齿槽空隙外伸 0.25 mm 保证布尔裁切完全贯通，不留槽口小毛刺
+    start = (radial[0] * rf, radial[1] * rf)
+    mouth_overhang = 0.25
+    mouth_start = (start[0] - axis[0] * mouth_overhang,
+                   start[1] - axis[1] * mouth_overhang)
     tip_center = (start[0] + axis[0] * (length - rad_tip),
                   start[1] + axis[1] * (length - rad_tip))
     polygon = []
-    for sign, base in ((1, start), (-1, start)):
-        polygon.append((base[0] + sign * normal[0] * half,
-                        base[1] + sign * normal[1] * half))
-    for k in range(9):
-        phi = math.pi + (math.pi * k / 8.0)
+    for sign in (1, -1):
+        polygon.append((mouth_start[0] + sign * normal[0] * half,
+                        mouth_start[1] + sign * normal[1] * half))
+    # phi 由 pi 降至 0（sin(phi) >= 0），沿 +axis 向外凸出形成光滑圆角尖端
+    for k in range(13):
+        phi = math.pi * (1.0 - k / 12.0)
         polygon.append((
             tip_center[0] + rad_tip * (normal[0] * math.cos(phi) + axis[0] * math.sin(phi)),
             tip_center[1] + rad_tip * (normal[1] * math.cos(phi) + axis[1] * math.sin(phi)),
