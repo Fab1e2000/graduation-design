@@ -131,6 +131,8 @@ def load_stage1_fe_table(
     cfg = cfg if cfg is not None else Stage1Config()
     rb1_m = cfg.g1.base_radius
 
+    if cfg.fe_backend == "2d_fe_v2":
+        return _load_stage1_2d_v2_table(case, cfg, rb1_m=rb1_m)
     if cfg.fe_backend != "2d_fe":
         return _load_stage1_3d_fe_table(case, cfg, rb1_m=rb1_m)
     if cfg.fe_3d_path is not None or cfg.fe_3d_paths:
@@ -238,6 +240,114 @@ def load_stage1_fe_table(
         source_desc=desc,
         source_path=str(healthy_path if case == "healthy" else csv_path),
         n_pts_per_pitch=n_pts if case == "healthy" else n_pts // 95,
+    )
+
+
+def _load_stage1_2d_v2_table(
+    case: FaultCase,
+    cfg: Stage1Config,
+    *,
+    rb1_m: float,
+) -> PeriodicStiffnessTable:
+    """
+    加载第一阶段重构后的高分辨率 2D（0.05 mm 固定网格旋转，120 点/齿距，11400 点全周期）正式数据。
+    直接读取严格解耦的局部切线刚度、弹性割线刚度、弹性 STE 与几何脱啮空程，不做任何人工 FFT 平滑或缩放。
+    """
+    del rb1_m  # 正式表已直接提供沿啮合线位移 gap_loa_mm 与 ste_elastic_mm
+    if case not in ("healthy", "crack", "missing"):
+        raise ValueError(f"不支持的工况类型: {case}，应为 healthy / crack / missing")
+
+    tag = {"healthy": "健康", "crack": "裂纹", "missing": "缺齿"}[case]
+    path = (
+        DATA_DIR
+        / "准静态2D_正式"
+        / case
+        / f"TVMS_S1_{tag}_10Nm_0.05mm_全周期11400点.csv"
+    )
+    if not path.is_file():
+        raise FileNotFoundError(f"新版第一阶段正式 2D 数据不存在: {path}")
+
+    df = pd.read_csv(path)
+    n_per_pitch = 120
+    pitches = cfg.g2.teeth  # 95
+    expected_n = n_per_pitch * pitches  # 11400
+    period_rad = pitches * (2.0 * math.pi / cfg.g1.teeth)
+
+    required = (
+        "phase_deg",
+        "phase_rad",
+        "km_tan_N_m",
+        "km_el_sec_N_m",
+        "ste_elastic_mm",
+        "gap_loa_mm",
+        "valid",
+    )
+    missing_cols = [c for c in required if c not in df.columns]
+    if missing_cols:
+        raise ValueError(f"新版 2D CSV 缺少列 {missing_cols}: {path}")
+    if len(df) != expected_n:
+        raise ValueError(f"新版 2D CSV 点数错误: 期望 {expected_n}，实际 {len(df)}: {path}")
+
+    valid = _read_bool_column(df, "valid", path)
+    if not np.all(valid):
+        bad = np.flatnonzero(~valid)[:10].tolist()
+        raise ValueError(f"新版 2D CSV 含无效行 {bad}: {path}")
+
+    phase = pd.to_numeric(df["phase_rad"], errors="raise").to_numpy(dtype=np.float64)
+    expected_phase = np.arange(expected_n, dtype=np.float64) * (period_rad / expected_n)
+    if not np.allclose(phase, expected_phase, rtol=1.0e-8, atol=1.0e-10):
+        raise ValueError(f"新版 2D CSV 相位非均匀半开全周期: {path}")
+
+    km = pd.to_numeric(df["km_tan_N_m"], errors="raise").to_numpy(dtype=np.float64)
+    ka = pd.to_numeric(df["km_el_sec_N_m"], errors="raise").to_numpy(dtype=np.float64)
+    ste_m = pd.to_numeric(df["ste_elastic_mm"], errors="raise").to_numpy(dtype=np.float64) * 1.0e-3
+    egap_m = pd.to_numeric(df["gap_loa_mm"], errors="raise").to_numpy(dtype=np.float64) * 1.0e-3
+
+    for col_name, arr in (("km_tan_N_m", km), ("km_el_sec_N_m", ka), ("ste_elastic_mm", ste_m), ("gap_loa_mm", egap_m)):
+        if not np.all(np.isfinite(arr)):
+            raise ValueError(f"新版 2D CSV 列 {col_name} 含非有限值: {path}")
+
+    dphase = period_rad / float(expected_n)
+    degap_dphi = (np.roll(egap_m, -1) - np.roll(egap_m, 1)) / (2.0 * dphase)
+
+    # 目标负载 T (10 N·m) 处的二次弹性响应曲面 F(delta) = (a1 + a2*delta)*delta：
+    #   割线刚度 F(ste)/ste = a1 + a2*ste = ka
+    #   局部切线 F'(ste)    = a1 + 2*a2*ste = km
+    # 联立得 a1 = 2*ka - km, a2 = (ka - a1) / ste，确保在额定挠度 ste 处同时严格满足割线与切线条件。
+    a1 = np.maximum(2.0 * ka - km, 0.25 * ka)
+    a2 = (ka - a1) / np.maximum(ste_m, 1.0e-9)
+
+    source_hash = hashlib.sha256(path.read_bytes()).hexdigest()
+    max_gap_m = float(np.max(egap_m))
+    desc = (
+        f"Abaqus 2D 高分辨率正式{tag}数据 ({path.name}, 11400点/95齿, "
+        f"0.05 mm 固定网格, 最大脱啮空程 {max_gap_m*1e6:.2f} μm)"
+    )
+
+    return PeriodicStiffnessTable(
+        name=f"Stage1_FE2Dv2_{case}",
+        period_rad=period_rad,
+        phase_rad=phase,
+        km_n_m=km,
+        ka_n_m=ka,
+        ste_m=ste_m,
+        egap_m=egap_m,
+        degap_dphi_m_rad=degap_dphi,
+        a1_n_m=a1,
+        a2_n_m2=a2,
+        km_mean=float(np.mean(km)),
+        ka_mean=float(np.mean(ka)),
+        max_fault_gap_m=max_gap_m,
+        mesh_profile_scale=1.0,
+        dphase=dphase,
+        n_pts=expected_n,
+        source_desc=desc,
+        backend="2d_fe_v2",
+        model_dimension="2d",
+        source_path=str(path.resolve()),
+        source_sha256=source_hash,
+        n_pts_per_pitch=n_per_pitch,
+        data_semantics="2d_v2_fixed_mesh_decoupled_11400pt",
     )
 
 

@@ -198,17 +198,18 @@ class Stage1Config:
     input_freq_hz: float = 30.0          # 输入轴转频 (Hz)
     output_load_torque_nm: float = 10.0  # 从动大齿轮 RP2 负载阻力矩 (N*m)，理论平均啮合力 = 149.36 N
 
-    # 齿面离散几何轮廓（无载接触建立角起伏）的目标网格尺度：
-    # - v3 光滑齿面版（当前正式）：0.20 mm，即直接采用准静态正式网格数据，折算系数 = 1；
-    # - v2 网格对齐版（已归档）  ：0.40 mm，按 0.20/0.15 mm 收敛规律放大约 2.50 倍以模仿 Explicit v3 的粗齿面网格。
-    profile_target_mesh_mm: float = 0.20
-    tvms_tooth_mesh_mm: float = 0.20
-    profile_harmonic_max: int = 6        # 单齿距周期接触轮廓保留至 6*fm1 = 5220 Hz (< 5400 Hz 抗混叠截止)
+    # 齿面网格尺度记录：
+    # - v4 高分辨率正式版（当前默认 2d_fe_v2）：0.05 mm 固定网格旋转，120 点/齿距，零人工滤波、零轮廓折算；
+    # - 历史旧版 2d_fe（已归档）：0.20 mm 逐相位重网格。
+    profile_target_mesh_mm: float = 0.05
+    tvms_tooth_mesh_mm: float = 0.05
+    profile_harmonic_max: int = 6        # 仅历史旧版 2d_fe 使用
 
-    # 第一级准静态表后端：默认 2d_fe 完全沿用原 2D 处理链路；
-    # 3d_fe_120 / 3d_fe_60 显式读取 3D 绝对物理量（每齿距 120 / 60 点）。
-    # 3D 后端必须显式选择，缺文件或数据不合格会报错，绝不回退 2D。
-    fe_backend: str = "2d_fe"
+    # 第一级准静态表后端：
+    # - "2d_fe_v2"（默认）：读取 数据/准静态2D_正式/ 下 0.05 mm 高分辨率 11400 点全周期解耦数据；
+    # - "2d_fe"：历史旧版 0.20 mm 路径；
+    # - "3d_fe_120" / "3d_fe_60"：显式 3D 后端。
+    fe_backend: str = "2d_fe_v2"
     # 可选显式 3D CSV 路径（healthy / crack / missing），优先于默认文件名。
     # 使用显式路径时仍需选择 3d_fe_120 / 3d_fe_60 后端。
     fe_3d_paths: dict[str, str | Path] = field(default_factory=dict)
