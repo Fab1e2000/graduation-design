@@ -16,7 +16,7 @@
    - 名义零载脱啮标志：nominal_disengaged（theta_gap_rad > 0.015 mrad）
 
 用法：
-  .venv/bin/python 代码/准静态2D/提取刚度与验收.py --raw-dir 数据/准静态2D_试算/原始曲线 --out-data 数据/准静态2D_试算 --out-fig 成果/阶段A试算
+  .venv/bin/python 代码/准静态2D/提取刚度与验收.py --raw-dir 数据/准静态2D_试算/原始曲线 --out-data 数据/准静态2D_试算 --out-fig 数据/成果/阶段A试算
 """
 from __future__ import annotations
 

@@ -19,7 +19,7 @@ import numpy as np
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 HEALTH_DATA_DIR = PROJECT_ROOT / "数据" / "采集数据" / "健康"
 SIM_DATA_DIR = PROJECT_ROOT / "数据" / "集中参数_正式"
-RESULT_ROOT = PROJECT_ROOT / "成果"
+RESULT_ROOT = PROJECT_ROOT / "数据" / "成果"
 RESULT_DATA_DIR = RESULT_ROOT / "实测分析"
 RESULT_GRAPH_DIR = RESULT_ROOT / "实测分析" / "图形"
 RESULT_REPORT_DIR = RESULT_ROOT / "汇报"

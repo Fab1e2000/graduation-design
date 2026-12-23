@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>时变啮合刚度 · 三维点阵</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eef3f8;color:#17283c;font:15px -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}main{max-width:1200px;margin:0 auto;padding:24px}h1{font-size:25px;margin:0 0 6px}p{margin:8px 0;color:#53667a;line-height:1.6}.bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:18px 0}input,select,button{border:1px solid #cbd7e4;background:white;border-radius:8px;padding:9px 13px;color:#183149;font:inherit}button{cursor:pointer}button:hover{background:#e7f1fb}.panel{background:white;border:1px solid #d6e1ec;border-radius:14px;box-shadow:0 8px 24px #203d5b12;padding:12px}.wrap{position:relative;height:min(66vh,680px);min-height:420px}canvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}.tip{position:absolute;display:none;pointer-events:none;background:#14283c;color:white;border-radius:7px;padding:8px 10px;font-size:13px;line-height:1.5;white-space:nowrap}.legend{display:flex;align-items:center;gap:10px;color:#53667a;font-size:13px;margin:8px 14px}.gradient{width:180px;height:9px;border-radius:8px;background:linear-gradient(90deg,hsl(220 80% 50%),hsl(160 80% 50%),hsl(80 80% 50%),hsl(20 80% 50%))}.note{font-size:13px}#meta{margin-left:auto;color:#53667a;font-size:13px}
+</style></head>
+<body><main><h1>时变啮合刚度 · 三维点阵</h1>
+<p>相位 × 载荷 × 等效啮合刚度</p>
+<div class="bar"><label>工况 <select id="case"><option value="healthy">健康</option><option value="crack">50% 齿根裂纹</option><option value="missing">单齿缺失</option></select></label><label>显示 <select id="mode"><option value="all">所有采样点</option><option value="targets">自选目标载荷</option></select></label><label>目标 N·m <input id="loads" value="5, 10, 15, 20, 30" size="20"></label><button id="apply">应用</button><button id="reset">重置视角</button><span>拖动旋转 · 滚轮缩放 · 悬停查看数值</span><span id="meta"></span></div>
+<div class="panel"><div class="wrap" id="wrap"><canvas id="chart"></canvas><div class="tip" id="tip"></div></div><div class="legend"><span>低刚度</span><div class="gradient"></div><span>高刚度</span><span>（颜色按当前工况的 Z 轴范围）</span></div></div>
+<p class="note">所有采样点来自各相位收敛原始加载曲线的实际反力矩；自选目标载荷在各曲线范围内按项目方法插值。刚度是统一健康接触参考角下的等效割线刚度；无效值及未达到目标的相位不显示。不同相位的载荷范围可能不同，低载区可能受接触起点影响。相位是原始局部采样范围，不是全周期插值。</p>
+<script>
+const dataset=__DATA__;
+const canvas=document.getElementById("chart"), ctx=canvas.getContext("2d"), tip=document.getElementById("tip"), select=document.getElementById("case"), wrap=document.getElementById("wrap");
+let W=0,H=0,yaw=-0.7,elev=0.48,zoom=1,dragging=false,lastX=0,lastY=0,projected=[];
+let points=[],xmin=0,xmax=1,ymin=0,ymax=1,zmax=1;
+function targetPoints(){const loads=document.getElementById("loads").value.split(/[，,;；\s]+/).map(Number).filter(v=>Number.isFinite(v)&&v>0);const out=[];for(const [phase,curve] of dataset.curves[select.value]){for(const t of new Set(loads)){if(!curve.length||t<curve[0][0]||t>curve[curve.length-1][0])continue;let l=0,r=curve.length;while(l<r){let m=(l+r)>>1;if(curve[m][0]<=t)l=m+1;else r=m}let j=l-1,th=curve[j][1];if(l<curve.length){let a=curve[j],b=curve[l];th=a[1]+(t-a[0])*(b[1]-a[1])/(b[0]-a[0])}let ste=th-dataset.reference_mrad/1000;if(ste>1e-12){let k=t/(ste*dataset.radius_mm**2);if(Number.isFinite(k)&&k>0)out.push([phase,t,k])}}}return out}
+function setData(){points=document.getElementById("mode").value==="all"?dataset.cases[select.value]:targetPoints();tip.style.display="none";if(!points.length){ctx.clearRect(0,0,W,H);document.getElementById("meta").textContent="无可显示点：检查目标载荷或曲线范围";return}xmin=Math.min(...points.map(p=>p[0]));xmax=Math.max(...points.map(p=>p[0]));ymin=Math.min(...points.map(p=>p[1]));ymax=Math.max(...points.map(p=>p[1]));if(ymax===ymin){ymin=Math.max(0,ymin-1);ymax+=1}zmax=Math.ceil(Math.max(...points.map(p=>p[2]))*1.05/20)*20||20;document.getElementById("meta").textContent=`${points.length} 个点 · 参考角 ${dataset.reference_mrad.toFixed(4)} mrad`;draw()}
+function project(p){const x=1.55*((p[0]-xmin)/(xmax-xmin||1)-.5),y=1.15*((p[1]-ymin)/(ymax-ymin||1)-.5),z=1.2*(p[2]/zmax-.5);const rx=Math.cos(yaw)*x-Math.sin(yaw)*y,ry=Math.sin(yaw)*x+Math.cos(yaw)*y;const s=Math.min(W*.43,H*.44)*zoom;return [W*.50+s*rx,H*.54-s*(z*Math.cos(elev)-ry*Math.sin(elev)),ry*Math.cos(elev)+z*Math.sin(elev)]}
+function line(a,b,color="#c4d1de",width=1){a=project(a);b=project(b);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke()}
+function label(p,text,dx=0,dy=0,color="#536b82",align="center"){p=project(p);ctx.fillStyle=color;ctx.textAlign=align;ctx.font="12px -apple-system, sans-serif";ctx.fillText(text,p[0]+dx,p[1]+dy)}
+function draw(){if(!W||!points.length)return;ctx.clearRect(0,0,W,H);ctx.fillStyle="#fbfdff";ctx.fillRect(0,0,W,H);
+for(let i=0;i<=4;i++){let x=xmin+(xmax-xmin)*i/4;line([x,ymin,0],[x,ymax,0],"#e4ebf2");label([x,ymin,0],x.toFixed(1),0,17)}
+for(let i=0;i<=4;i++){let y=ymin+(ymax-ymin)*i/4;line([xmin,y,0],[xmax,y,0],"#e4ebf2");label([xmin,y,0],y.toFixed(1),-10,4,"#536b82","right")}
+for(let i=0;i<=4;i++){let z=zmax*i/4;line([xmin,ymin,z],[xmin,ymax,z],"#edf2f6");label([xmin,ymin,z],z.toFixed(0),-10,-3,"#536b82","right")}
+for(const y of [ymin,ymax]){line([xmin,y,0],[xmax,y,0],"#8299ae",1.2);line([xmin,y,0],[xmin,y,zmax],"#8299ae",1.2);line([xmax,y,0],[xmax,y,zmax],"#d3dfe9");line([xmin,y,zmax],[xmax,y,zmax],"#d3dfe9")}
+for(const x of [xmin,xmax]){line([x,ymin,0],[x,ymax,0],"#8299ae",1.2);line([x,ymin,zmax],[x,ymax,zmax],"#d3dfe9")}
+projected=points.map(p=>({p,q:project(p)})).sort((a,b)=>a.q[2]-b.q[2]);
+for(const item of projected){let t=Math.max(0,Math.min(1,item.p[2]/zmax));ctx.fillStyle=`hsl(${220-200*t} 80% 48%)`;ctx.beginPath();ctx.arc(item.q[0],item.q[1],points.length>10000?1.4:2.7,0,Math.PI*2);ctx.fill()}
+label([xmax,ymin,0],"相位 (°)",17,32,"#1d3a54","left");label([xmin,ymax,0],"载荷 (N·m)",-10,26,"#1d3a54","right");label([xmin,ymin,zmax],"刚度 (MN/m)",-12,-18,"#1d3a54","right");
+}
+function resize(){const r=canvas.getBoundingClientRect(),d=window.devicePixelRatio||1;W=r.width;H=r.height;canvas.width=Math.round(W*d);canvas.height=Math.round(H*d);ctx.setTransform(d,0,0,d,0,0);draw()}
+canvas.addEventListener("pointerdown",e=>{dragging=true;lastX=e.clientX;lastY=e.clientY;tip.style.display="none";canvas.setPointerCapture(e.pointerId)});
+canvas.addEventListener("pointerup",()=>{dragging=false});
+canvas.addEventListener("pointercancel",()=>{dragging=false});
+canvas.addEventListener("pointermove",e=>{if(dragging){yaw+=(e.clientX-lastX)*.009;elev=Math.max(-1.35,Math.min(1.35,elev+(e.clientY-lastY)*.009));lastX=e.clientX;lastY=e.clientY;draw();return}const r=canvas.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;let best=null,dist=64;for(const item of projected){const d=(item.q[0]-x)**2+(item.q[1]-y)**2;if(d<dist){dist=d;best=item.p}}if(best){tip.innerHTML=`相位 ${best[0].toFixed(3)}°<br>载荷 ${best[1].toFixed(3)} N·m<br>刚度 ${best[2].toFixed(2)} MN/m`;tip.style.left=Math.min(W-155,x+14)+"px";tip.style.top=Math.max(0,y-65)+"px";tip.style.display="block"}else tip.style.display="none"});
+canvas.addEventListener("pointerleave",()=>{if(!dragging)tip.style.display="none"});
+canvas.addEventListener("wheel",e=>{e.preventDefault();zoom=Math.max(.55,Math.min(2,zoom*Math.exp(-e.deltaY*.001)));tip.style.display="none";draw()},{passive:false});
+select.addEventListener("change",setData);document.getElementById("apply").addEventListener("click",setData);document.getElementById("mode").addEventListener("change",setData);
+document.getElementById("reset").addEventListener("click",()=>{yaw=-.7;elev=.48;zoom=1;draw()});
+window.addEventListener("resize",resize);setData();resize();
+</script></main></body></html>

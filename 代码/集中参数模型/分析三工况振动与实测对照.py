@@ -31,7 +31,7 @@ NPZ_PATH = IN_DIR / "LPM_三工况内部动力学量_30Hz_10Nm.npz"
 META_PATH = IN_DIR / "LPM_计算与收敛审计报告.json"
 BENCH_MISSING_DIR = PROJECT_ROOT / "数据" / "采集数据" / "缺齿" / "12月1日数据" / "中间轴_30Hz_缺齿"
 
-OUT_DIR = PROJECT_ROOT / "成果" / "第二阶段LPM正式"
+OUT_DIR = PROJECT_ROOT / "数据" / "成果" / "第二阶段LPM正式"
 
 FS = 12800.0
 TRIM_START_S = 0.05

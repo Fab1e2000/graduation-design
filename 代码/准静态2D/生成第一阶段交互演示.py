@@ -24,7 +24,7 @@ import pandas as pd
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 SCRIPT_DIR = Path(__file__).resolve().parent
 FORMAL_ROOT = PROJECT_ROOT / '数据' / '准静态2D_正式'
-OUT_HTML = PROJECT_ROOT / '成果' / '演示模型' / '第一阶段准静态啮合与TVMS_STE交互演示.html'
+OUT_HTML = PROJECT_ROOT / '数据' / '成果' / '演示模型' / '第一阶段准静态啮合与TVMS_STE交互演示.html'
 
 _crack_spec = importlib.util.spec_from_file_location('crack_geom_2d', SCRIPT_DIR / '裂纹几何函数.py')
 _crack_mod = importlib.util.module_from_spec(_crack_spec)

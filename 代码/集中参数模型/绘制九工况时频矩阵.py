@@ -80,7 +80,7 @@ SLOT_PHASE_RAD = SLOT_CENTER_IDX * (TABLE_PERIOD_RAD / float(FULL_CYCLE_PTS))
 TARGET_FIRST_IMPACT_S = 0.1432
 
 CACHE_NPZ = PROJECT_ROOT / "数据" / "集中参数_正式" / "LPM_三状态九工况_10_20_30Hz_10_20_30Nm.npz"
-OUT_DIR = PROJECT_ROOT / "成果" / "第二阶段LPM正式" / "九工况时频矩阵"
+OUT_DIR = PROJECT_ROOT / "数据" / "成果" / "第二阶段LPM正式" / "九工况时频矩阵"
 
 
 def setup_style() -> None:

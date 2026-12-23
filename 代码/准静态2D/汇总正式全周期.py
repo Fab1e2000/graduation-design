@@ -21,7 +21,7 @@ import pandas as pd
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 FORMAL_DATA_ROOT = PROJECT_ROOT / '数据' / '准静态2D_正式'
-OUT_FIG_DIR = PROJECT_ROOT / '成果' / '第一阶段2D正式'
+OUT_FIG_DIR = PROJECT_ROOT / '数据' / '成果' / '第一阶段2D正式'
 OLD_ARCHIVE_ROOT = PROJECT_ROOT / '归档' / '2026-12-14_旧版仿真归档' / '数据'
 
 Z1, Z2 = 29, 95

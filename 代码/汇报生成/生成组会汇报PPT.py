@@ -12,7 +12,7 @@
   7/7 第二阶段结果（三）：短时傅里叶（STFT）时频谱与双频带瞬时幅值演化
 
 输出：
-  成果/汇报/2026-12-16_两阶段齿轮故障仿真进展_组会汇报.pptx
+  数据/成果/汇报/2026-12-16_两阶段齿轮故障仿真进展_组会汇报.pptx
 
 用法：
   .venv/bin/python 代码/汇报生成/生成组会汇报PPT.py
@@ -47,8 +47,8 @@ ARCHIVE_S1 = PROJECT_ROOT / "归档" / "2026-12-14_旧版仿真归档" / "分析
 ARCHIVE_OLD_DATA = PROJECT_ROOT / "归档" / "2026-12-14_旧版仿真归档" / "数据"
 NEW_S1_DATA = PROJECT_ROOT / "数据" / "准静态2D_正式"
 LPM_NPZ_PATH = PROJECT_ROOT / "数据" / "集中参数_正式" / "LPM_三工况内部动力学量_30Hz_10Nm.npz"
-S2_FIG_DIR = PROJECT_ROOT / "成果" / "第二阶段LPM正式"
-OUT_DIR = PROJECT_ROOT / "成果" / "汇报"
+S2_FIG_DIR = PROJECT_ROOT / "数据" / "成果" / "第二阶段LPM正式"
+OUT_DIR = PROJECT_ROOT / "数据" / "成果" / "汇报"
 OUT_PPTX = OUT_DIR / "2026-12-16_两阶段齿轮故障仿真进展_组会汇报.pptx"
 
 TOTAL_PAGES = 7

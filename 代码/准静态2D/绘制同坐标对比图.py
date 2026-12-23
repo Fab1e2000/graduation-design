@@ -15,7 +15,7 @@ import pandas as pd
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 NEW_ROOT = PROJECT_ROOT / '数据' / '准静态2D_正式'
 OLD_ROOT = PROJECT_ROOT / '归档' / '2026-12-14_旧版仿真归档' / '数据'
-OUT_DIR = PROJECT_ROOT / '成果' / '第一阶段2D正式'
+OUT_DIR = PROJECT_ROOT / '数据' / '成果' / '第一阶段2D正式'
 
 Z1 = 29
 PITCH_DEG = 360.0 / Z1

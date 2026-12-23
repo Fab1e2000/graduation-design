@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>时变啮合刚度 · 三维点阵</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eef3f8;color:#17283c;font:15px -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}main{max-width:1200px;margin:0 auto;padding:24px}h1{font-size:25px;margin:0 0 6px}p{margin:8px 0;color:#53667a;line-height:1.6}.bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:18px 0}select,button{border:1px solid #cbd7e4;background:white;border-radius:8px;padding:9px 13px;color:#183149;font:inherit}button{cursor:pointer}button:hover{background:#e7f1fb}.panel{background:white;border:1px solid #d6e1ec;border-radius:14px;box-shadow:0 8px 24px #203d5b12;padding:12px}.wrap{position:relative;height:min(66vh,680px);min-height:420px}canvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}.tip{position:absolute;display:none;pointer-events:none;background:#14283c;color:white;border-radius:7px;padding:8px 10px;font-size:13px;line-height:1.5;white-space:nowrap}.legend{display:flex;align-items:center;gap:10px;color:#53667a;font-size:13px;margin:8px 14px}.gradient{width:180px;height:9px;border-radius:8px;background:linear-gradient(90deg,hsl(220 80% 50%),hsl(160 80% 50%),hsl(80 80% 50%),hsl(20 80% 50%))}.note{font-size:13px}#meta{margin-left:auto;color:#53667a;font-size:13px}
+</style></head>
+<body><main><h1>时变啮合刚度 · 三维点阵</h1>
+<p>相位 × 载荷 × 等效啮合刚度</p>
+<div class="bar"><label>工况 <select id="case"><option value="healthy">健康</option><option value="crack">50% 齿根裂纹</option><option value="missing">单齿缺失</option></select></label><button id="reset">重置视角</button><span>拖动旋转 · 滚轮缩放 · 悬停查看数值</span><span id="meta"></span></div>
+<div class="panel"><div class="wrap" id="wrap"><canvas id="chart"></canvas><div class="tip" id="tip"></div></div><div class="legend"><span>低刚度</span><div class="gradient"></div><span>高刚度</span><span>（颜色按当前工况的 Z 轴范围）</span></div></div>
+<p class="note">点来自项目准静态 2D 原始曲线在 5、10、15、20、30 N·m 下的提取结果。X 为原始相位角（°），Y 为载荷转矩（N·m），Z 为等效割线刚度（MN/m）。仅显示收敛且可达到目标载荷的有限值；相位是原始局部采样范围，不是全周期插值。统一参考角采用健康工况接触起点均值，算法沿用项目“提取刚度与啮合.py”。</p>
+<script>
+const dataset=__DATA__;
+const canvas=document.getElementById("chart"), ctx=canvas.getContext("2d"), tip=document.getElementById("tip"), select=document.getElementById("case"), wrap=document.getElementById("wrap");
+let W=0,H=0,yaw=-0.7,elev=0.48,zoom=1,dragging=false,lastX=0,lastY=0,projected=[];
+let points=[],xmin=0,xmax=1,zmax=1;
+function setData(){points=dataset.cases[select.value];xmin=Math.min(...points.map(p=>p[0]));xmax=Math.max(...points.map(p=>p[0]));zmax=Math.ceil(Math.max(...points.map(p=>p[2]))*1.05/20)*20||20;document.getElementById("meta").textContent=`${points.length} 个点 · 参考角 ${dataset.reference_mrad.toFixed(4)} mrad`;tip.style.display="none";draw()}
+function project(p){const x=1.55*((p[0]-xmin)/(xmax-xmin||1)-.5),y=1.15*((p[1]-5)/25-.5),z=1.2*(p[2]/zmax-.5);const rx=Math.cos(yaw)*x-Math.sin(yaw)*y,ry=Math.sin(yaw)*x+Math.cos(yaw)*y;const s=Math.min(W*.43,H*.44)*zoom;return [W*.50+s*rx,H*.54-s*(z*Math.cos(elev)-ry*Math.sin(elev)),ry*Math.cos(elev)+z*Math.sin(elev)]}
+function line(a,b,color="#c4d1de",width=1){a=project(a);b=project(b);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke()}
+function label(p,text,dx=0,dy=0,color="#536b82",align="center"){p=project(p);ctx.fillStyle=color;ctx.textAlign=align;ctx.font="12px -apple-system, sans-serif";ctx.fillText(text,p[0]+dx,p[1]+dy)}
+function draw(){if(!W||!points.length)return;ctx.clearRect(0,0,W,H);ctx.fillStyle="#fbfdff";ctx.fillRect(0,0,W,H);
+for(let i=0;i<=4;i++){let x=xmin+(xmax-xmin)*i/4;line([x,5,0],[x,30,0],"#e4ebf2");label([x,5,0],x.toFixed(1),0,17)}
+for(const y of dataset.loads){line([xmin,y,0],[xmax,y,0],"#e4ebf2");label([xmin,y,0],String(y),-10,4,"#536b82","right")}
+for(let i=0;i<=4;i++){let z=zmax*i/4;line([xmin,5,z],[xmin,30,z],"#edf2f6");label([xmin,5,z],z.toFixed(0),-10,-3,"#536b82","right")}
+for(const y of [5,30]){line([xmin,y,0],[xmax,y,0],"#8299ae",1.2);line([xmin,y,0],[xmin,y,zmax],"#8299ae",1.2);line([xmax,y,0],[xmax,y,zmax],"#d3dfe9");line([xmin,y,zmax],[xmax,y,zmax],"#d3dfe9")}
+for(const x of [xmin,xmax]){line([x,5,0],[x,30,0],"#8299ae",1.2);line([x,5,zmax],[x,30,zmax],"#d3dfe9")}
+projected=points.map(p=>({p,q:project(p)})).sort((a,b)=>a.q[2]-b.q[2]);
+for(const item of projected){let t=Math.max(0,Math.min(1,item.p[2]/zmax));ctx.fillStyle=`hsl(${220-200*t} 80% 48%)`;ctx.beginPath();ctx.arc(item.q[0],item.q[1],2.7,0,Math.PI*2);ctx.fill()}
+label([xmax,5,0],"相位 (°)",17,32,"#1d3a54","left");label([xmin,30,0],"载荷 (N·m)",-10,26,"#1d3a54","right");label([xmin,5,zmax],"刚度 (MN/m)",-12,-18,"#1d3a54","right");
+}
+function resize(){const r=canvas.getBoundingClientRect(),d=window.devicePixelRatio||1;W=r.width;H=r.height;canvas.width=Math.round(W*d);canvas.height=Math.round(H*d);ctx.setTransform(d,0,0,d,0,0);draw()}
+canvas.addEventListener("pointerdown",e=>{dragging=true;lastX=e.clientX;lastY=e.clientY;tip.style.display="none";canvas.setPointerCapture(e.pointerId)});
+canvas.addEventListener("pointerup",()=>{dragging=false});
+canvas.addEventListener("pointercancel",()=>{dragging=false});
+canvas.addEventListener("pointermove",e=>{if(dragging){yaw+=(e.clientX-lastX)*.009;elev=Math.max(-1.35,Math.min(1.35,elev+(e.clientY-lastY)*.009));lastX=e.clientX;lastY=e.clientY;draw();return}const r=canvas.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;let best=null,dist=64;for(const item of projected){const d=(item.q[0]-x)**2+(item.q[1]-y)**2;if(d<dist){dist=d;best=item.p}}if(best){tip.innerHTML=`相位 ${best[0].toFixed(3)}°<br>载荷 ${best[1]} N·m<br>刚度 ${best[2].toFixed(2)} MN/m`;tip.style.left=Math.min(W-155,x+14)+"px";tip.style.top=Math.max(0,y-65)+"px";tip.style.display="block"}else tip.style.display="none"});
+canvas.addEventListener("pointerleave",()=>{if(!dragging)tip.style.display="none"});
+canvas.addEventListener("wheel",e=>{e.preventDefault();zoom=Math.max(.55,Math.min(2,zoom*Math.exp(-e.deltaY*.001)));tip.style.display="none";draw()},{passive:false});
+select.addEventListener("change",setData);
+document.getElementById("reset").addEventListener("click",()=>{yaw=-.7;elev=.48;zoom=1;draw()});
+window.addEventListener("resize",resize);setData();resize();
+</script></main></body></html>
