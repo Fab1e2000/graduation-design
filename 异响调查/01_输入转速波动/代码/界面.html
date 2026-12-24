@@ -1,0 +1,52 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>健康齿轮 · 轻载敲击试验</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f5f4;color:#142e42;font:15px/1.6 system-ui,"PingFang SC",sans-serif}main{max-width:1160px;margin:auto;padding:26px 4%}h1,h2,p{margin:0 0 9px}h1{font-size:clamp(24px,4vw,36px)}h2{font-size:18px}small,footer{color:#516778}section{background:white;padding:20px;border-radius:15px;margin:16px 0;border:1px solid #dce5e7}button,select{cursor:pointer;font:inherit;color:inherit;background:#fff;border:1px solid #bccbd0;border-radius:7px;padding:7px 12px}button:hover{background:#edf7f6}select{margin-left:8px;font-weight:600}#badge{padding:5px 14px;border-radius:5px}.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}.split{justify-content:space-between}audio{max-width:100%;height:40px;flex:1;min-width:240px}#stats{display:grid;grid-template-columns:repeat(4,1fr);margin:18px 0;gap:12px}strong{display:block;font-size:23px;font-weight:600;font-variant-numeric:tabular-nums}#grid{display:grid;grid-template-columns:55px repeat(18,minmax(38px,1fr));gap:3px;min-width:870px;text-align:center;font-size:12px;line-height:28px;padding:4px}#grid button{border:none;padding:0;font-size:12px;border-radius:4px}#grid button[aria-pressed=true]{outline:3px solid #102334;outline-offset:0}#grid button:hover{opacity:.7}canvas{width:100%;height:145px;display:block}a{color:#07685f}footer{font-size:13px}#legend i{display:inline-block;width:12px;height:12px;margin-right:5px;border-radius:3px}.tab{font-size:12px;letter-spacing:2px;color:#087e79;font-weight:700}#note{color:#5b4174;font-size:14px;margin:10px 0} @media(max-width:680px){#stats{grid-template-columns:1fr 1fr}section{padding:13px}main{padding:18px 3%}strong{font-size:20px}}
+</style>
+<main><div class="tab">异响调查　/　试验 01　　健康齿轮 G1 – G2</div>
+<h1>轻载时，轮齿如何重新碰撞？</h1>
+<p>输入轴平均 2 Hz，叠加 12 Hz 正弦转速波动。选择一组负载，观察前两个波动周期，并试听完整的 8.19 秒。</p>
+<section><div class="row split"><div class="row"><label>波动<select id="amp"></select></label><label>RP2 负载<select id="load"></select></label></div><b id="badge"></b></div>
+<div class="row" style="margin-top:14px"><small>1% 波动对照</small><button data-t=".005">双侧 · 0.005</button><button data-t=".01">单侧 · 0.01</button><button data-t=".02">稳定 · 0.02</button></div>
+<div id="stats"></div>
+<div class="row"><label>试听<select id="mode"><option>轴心</option><option>共振</option></select></label><audio id="player" controls loop preload="metadata"></audio><a id="wav">下载 WAV</a></div>
+<small>全部工况共用增益。稳定接触时可能很轻，请先用低音量试听敲击工况。共振版采用简化滤波，未标定声压。</small>
+<div id="note"></div>
+<b>齿隙内的相对位置　<small>μm · 0 为工作面，−60 为齿背</small></b><canvas id="pos"></canvas>
+<b>啮合力　<small>N · 正值为工作面，负值为齿背。纵轴自动缩放</small></b><canvas id="force"></canvas>
+<small>横轴为时间（ms）。图线取自降采样快照，短冲击可能漏峰。上方指标由积分步数据统计。</small></section>
+<section><h2>162 组工况　·　点选切换</h2><div class="row" id="legend"></div>
+<div style="overflow:auto"><div id="grid"></div></div><small>纵向为转速波动，横向为第一级从动轮阻力矩（N·m，各档等距）。零力矩不等于台架 0 A。</small></section>
+<footer>本页采用理想健康齿形。临界值只适用于当前模型。　<a href="实验说明.md">实验说明</a>　<a href="数据/基础工况.csv">指标表</a>　<a href="图形/04_临界负载.png">临界负载图</a></footer></main>
+<script>
+const {records,names,pal}=__DATA__, $=id=>document.getElementById(id), A=$('amp'),T=$('load'),M=$('mode'),P=$('player')
+let cur
+for(let [el,key,suffix] of [[A,'a','%'],[T,'t',' N·m']])for(let n of new Set(records.map(r=>r[key])))el.add(new Option(n+suffix,n))
+function color(em,k){em.style.background=pal[k];em.style.color=k>2?'white':'#142e42'}
+function plot(id,arr,min,max,col){
+ const can=$(id),w=can.clientWidth,h=145,g=can.getContext('2d');can.width=w*2;can.height=h*2;g.scale(2,2)
+ const X=i=>54+(w-76)*i/(arr.length-1),Y=v=>12+(max-v)/(max-min)*104
+ g.font='11px system-ui';g.fillStyle='#526879';g.textAlign='right'
+ for(let i=0;i<=4;i++){let v=min+(max-min)*i/4;g.fillText(+v.toPrecision(3),48,Y(v)+4);g.fillStyle='#e4ebed';g.fillRect(54,Y(v),w-76,1);g.fillStyle='#526879'}
+ g.textAlign='center';for(let i=0;i<=4;i++)g.fillText((i*1000/24).toFixed(1),X((arr.length-1)*i/4),136)
+ g.strokeStyle=col;g.lineWidth=1.5;g.beginPath();arr.forEach((v,i)=>g.lineTo(X(i),Y(v)));g.stroke()
+}
+function draw(){let f=cur.f,m=Math.max(.001,...f.map(Math.abs));plot('pos',cur.z,-60,0,'#087e79');plot('force',f,-m,m,'#b34227')}
+function audio(){P.pause();P.src=$('wav').href='音频/'+cur.id+'_'+M.value+'.wav';$('wav').download=cur.id+'_'+M.value+'.wav'}
+function show(a,t){A.value=a;T.value=t;cur=records.find(r=>r.a==a&&r.t==t)
+ let r=cur;$('badge').textContent=names[r.st];color($('badge'),r.st)
+ $('stats').innerHTML=[['齿隙内时间',r.pct.toFixed(2)+'%'],['有效碰撞 / 齿背',r.n+' / '+r.b],['啮合力峰值',+r.peak.toPrecision(4)+' N'],['最大接近速度',r.velocity.toFixed(3)+' mm/s']].map(([k,v])=>'<div><small>'+k+'</small><strong>'+v+'</strong></div>').join('')
+ $('note').textContent=r.t==0?'理想零阻力工况。微小波动下的偶发碰撞对步长较敏感。':'轴心加速度 RMS '+r.rms.toPrecision(3)+' m/s²　·　累计入射动能 '+r.energy.toPrecision(3)+' μJ'
+ for(let b of document.querySelectorAll('#grid button'))b.setAttribute('aria-pressed',b.id===r.id)
+ audio();draw()
+}
+$('legend').innerHTML=names.map((n,i)=>'<small><i style="background:'+pal[i]+'"></i>'+n+'</small>').join('')
+const grid=$('grid')
+grid.innerHTML='<span>% / N·m</span>'+[...T.options].map(o=>'<span>'+o.value+'</span>').join('')
+for(let o of [...A.options].reverse()){
+ let l=document.createElement('span');l.textContent=o.text;grid.append(l)
+ for(let r of records.filter(r=>r.a==o.value)){let b=document.createElement('button');color(b,r.st);b.id=r.id;b.textContent=['–','I','II','III','IV'][r.st];b.title=r.a+'% · '+r.t+' N·m · '+names[r.st];b.setAttribute('aria-label',b.title);b.onclick=()=>show(r.a,r.t);grid.append(b)}
+}
+for(let b of document.querySelectorAll('[data-t]'))b.onclick=()=>show(1,+b.dataset.t)
+A.onchange=T.onchange=()=>show(A.value,T.value);M.onchange=audio;window.onresize=draw;show(1,.005)
+</script></html>
